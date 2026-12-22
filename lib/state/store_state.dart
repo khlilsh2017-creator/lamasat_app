@@ -11,6 +11,7 @@ class StoreState extends ChangeNotifier {
   StoreState({StoreApiService? apiService})
       : api = apiService ?? StoreApiService();
 
+  bool isDarkMode = false;
   StoreCurrency currency = StoreCurrency.yer;
   List<Product> products = [];
   List<Product> searchResults = [];
@@ -39,6 +40,16 @@ class StoreState extends ChangeNotifier {
 
   int get cartCount => cart.fold(0, (sum, item) => sum + item.qty);
   double get cartSubtotal => cart.fold(0.0, (sum, item) => sum + item.lineTotal);
+
+  GradualDiscount? get nextGradualTier {
+    final sub = cartSubtotal;
+    final sorted = [...gradualDiscounts]
+      ..sort((a, b) => a.minAmount.compareTo(b.minAmount));
+    for (final tier in sorted) {
+      if (sub < tier.minAmount) return tier;
+    }
+    return null;
+  }
 
   double get gradualDiscountValue {
     final sub = cartSubtotal;
@@ -76,6 +87,13 @@ class StoreState extends ChangeNotifier {
   }
 
   String formatPrice(double baseYer) => currency.format(baseYer);
+
+  Future<void> toggleDarkMode() async {
+    isDarkMode = !isDarkMode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('darkMode', isDarkMode);
+  }
 
   Future<void> initialize() async {
     isLoadingInitial = true;
@@ -377,6 +395,7 @@ class StoreState extends ChangeNotifier {
 
   Future<void> _loadPersistedLocalState() async {
     final prefs = await SharedPreferences.getInstance();
+    isDarkMode = prefs.getBool('darkMode') ?? false;
     currency = StoreCurrencyX.fromCode(prefs.getString('currentCurrency'));
 
     final rawCart = prefs.getString('cart');

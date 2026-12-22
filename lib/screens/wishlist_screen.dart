@@ -13,26 +13,31 @@ class WishlistScreen extends StatelessWidget {
     final items = state.wishlistedProducts;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('المفضلة')),
+      appBar: AppBar(title: const Text('قائمة المفضلة')),
       body: items.isEmpty
           ? const Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.favorite_border, size: 60, color: AppTheme.textMuted),
-                  SizedBox(height: 10),
+                  Icon(Icons.favorite_border_rounded,
+                      size: 68, color: LamasatColors.gold),
+                  SizedBox(height: 12),
                   Text('قائمة المفضلة فارغة حالياً',
-                      style: TextStyle(color: AppTheme.textMuted)),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 4),
+                  Text('اضغط على القلب في أي منتج لحفظه هنا',
+                      style: TextStyle(color: LamasatColors.mutedLight)),
                 ],
               ),
             )
           : GridView.builder(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.68,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.67,
               ),
               itemCount: items.length,
               itemBuilder: (_, i) => ProductCard(product: items[i]),

@@ -85,7 +85,15 @@ class _CartScreenState extends State<CartScreen> {
       showDialog(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('تم استلام طلبك بنجاح'),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: const Row(
+            children: [
+              Icon(Icons.check_circle, color: LamasatColors.success),
+              SizedBox(width: 8),
+              Expanded(child: Text('تم استلام طلبك بنجاح')),
+            ],
+          ),
           content: Text('رقم الطلب: #$orderId\nالإجمالي: $formattedTotal'),
           actions: [
             TextButton(
@@ -93,9 +101,13 @@ class _CartScreenState extends State<CartScreen> {
               child: const Text('إغلاق'),
             ),
             ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: LamasatColors.success,
+              ),
               onPressed: () async {
                 Navigator.pop(context);
-                final msg = 'تأكيد طلب رقم #$orderId من تطبيق ${AppConfig.storeName}\n'
+                final msg =
+                    'تأكيد طلب رقم #$orderId من تطبيق ${AppConfig.storeName}\n'
                     'الاسم: ${_nameCtrl.text.trim()}\n'
                     'العنوان: ${_addressCtrl.text.trim()}\n'
                     'المنتجات:\n$itemsSummary\n'
@@ -105,7 +117,7 @@ class _CartScreenState extends State<CartScreen> {
                 await launchUrl(uri, mode: LaunchMode.externalApplication);
               },
               icon: const Icon(Icons.chat_rounded, size: 18),
-              label: const Text('إرسال للواتساب'),
+              label: const Text('تأكيد عبر واتساب'),
             ),
           ],
         ),
@@ -124,80 +136,183 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<StoreState>();
+    final nextTier = state.nextGradualTier;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('سلة التسوق (${state.cartCount})'),
+        actions: [
+          if (state.cart.isNotEmpty)
+            IconButton(
+              tooltip: 'تفريغ السلة',
+              icon: const Icon(Icons.delete_sweep_rounded),
+              onPressed: () => state.clearCart(),
+            ),
+        ],
       ),
       body: state.cart.isEmpty
           ? const Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.shopping_cart_outlined,
-                      size: 64, color: AppTheme.textMuted),
-                  SizedBox(height: 10),
+                  Icon(Icons.shopping_bag_outlined,
+                      size: 72, color: LamasatColors.gold),
+                  SizedBox(height: 12),
                   Text('سلة التسوق فارغة حالياً',
-                      style: TextStyle(color: AppTheme.textMuted, fontSize: 15)),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 4),
+                  Text('تصفح أحدث المنتجات وأضف ما يعجبك هنا',
+                      style: TextStyle(color: LamasatColors.mutedLight)),
                 ],
               ),
             )
           : ListView(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
               children: [
-                ...state.cart.map((item) => Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: item.image.isNotEmpty
-                              ? Image.network(item.image,
-                                  width: 54, height: 54, fit: BoxFit.cover)
-                              : const Icon(Icons.shopping_bag_outlined, size: 36),
-                        ),
-                        title: Text(item.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 14)),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                if (nextTier != null) ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LamasatFX.navyHeader,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: LamasatColors.gold.withOpacity(0.5),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            if (item.sizeName.isNotEmpty)
-                              Text('المقاس: ${item.sizeName}',
-                                  style: const TextStyle(fontSize: 12)),
-                            Text(
-                              state.formatPrice(item.lineTotal),
-                              style: const TextStyle(
-                                  color: AppTheme.primary,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: () =>
-                                  state.updateCartQty(item.uniqueKey, -1),
-                            ),
-                            Text('${item.qty}',
+                            const Icon(Icons.card_giftcard_rounded,
+                                color: LamasatColors.goldLight, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'أضف ${state.formatPrice(nextTier.minAmount - state.cartSubtotal)} لتحصل على خصم فوري!',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () =>
-                                  state.updateCartQty(item.uniqueKey, 1),
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: (state.cartSubtotal / nextTier.minAmount)
+                                .clamp(0.0, 1.0),
+                            minHeight: 7,
+                            backgroundColor: Colors.white24,
+                            color: LamasatColors.goldLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                ...state.cart.map((item) => Dismissible(
+                      key: ValueKey(item.uniqueKey),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.only(left: 20),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: LamasatColors.danger,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(Icons.delete_rounded,
+                            color: Colors.white),
+                      ),
+                      onDismissed: (_) => state.removeFromCart(item.uniqueKey),
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: item.image.isNotEmpty
+                                    ? Image.network(item.image,
+                                        width: 64,
+                                        height: 64,
+                                        fit: BoxFit.cover)
+                                    : const SizedBox(
+                                        width: 64,
+                                        height: 64,
+                                        child: Icon(Icons.shopping_bag_outlined),
+                                      ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    if (item.sizeName.isNotEmpty)
+                                      Text(
+                                        'المقاس: ${item.sizeName}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: LamasatColors.mutedLight,
+                                        ),
+                                      ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      state.formatPrice(item.lineTotal),
+                                      style: const TextStyle(
+                                        color: LamasatColors.gold,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                        Icons.remove_circle_outline_rounded),
+                                    onPressed: () =>
+                                        state.updateCartQty(item.uniqueKey, -1),
+                                  ),
+                                  Text('${item.qty}',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w900)),
+                                  IconButton(
+                                    icon: const Icon(
+                                        Icons.add_circle_outline_rounded),
+                                    onPressed: () =>
+                                        state.updateCartQty(item.uniqueKey, 1),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     )),
                 const SizedBox(height: 8),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -207,12 +322,16 @@ class _CartScreenState extends State<CartScreen> {
                               child: TextField(
                                 controller: _discountCtrl,
                                 decoration: const InputDecoration(
-                                  hintText: 'كود الخصم (إن وجد)',
+                                  hintText: 'أدخل كود الخصم (إن وجد)',
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: LamasatColors.gold,
+                                foregroundColor: LamasatColors.navyDark,
+                              ),
                               onPressed: () {
                                 final ok =
                                     state.applyDiscountCode(_discountCtrl.text);
@@ -228,13 +347,14 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         const Text('منطقة التوصيل',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
+                            style: TextStyle(fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         SegmentedButton<bool>(
                           segments: const [
-                            ButtonSegment(value: true, label: Text('داخل صنعاء')),
+                            ButtonSegment(
+                                value: true, label: Text('داخل صنعاء')),
                             ButtonSegment(
                                 value: false, label: Text('خارج صنعاء')),
                           ],
@@ -242,23 +362,23 @@ class _CartScreenState extends State<CartScreen> {
                           onSelectionChanged: (v) =>
                               setState(() => _insideSanaa = v.first),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         _SummaryRow(
                             label: 'المجموع الفرعي',
                             value: state.formatPrice(state.cartSubtotal)),
                         if (state.totalDiscount > 0)
                           _SummaryRow(
-                            label: 'الخصم',
+                            label: 'الخصم المطبق',
                             value: '-${state.formatPrice(state.totalDiscount)}',
-                            valueColor: AppTheme.success,
+                            valueColor: LamasatColors.success,
                           ),
                         _SummaryRow(
-                          label: 'التوصيل',
+                          label: 'رسوم التوصيل',
                           value: state.formatPrice(_insideSanaa
                               ? AppConfig.shippingInsideSanaa
                               : AppConfig.shippingOutsideSanaa),
                         ),
-                        const Divider(height: 20),
+                        const Divider(height: 22),
                         _SummaryRow(
                           label: 'الإجمالي النهائي',
                           value: state.formatPrice(state.calculateGrandTotal(
@@ -272,23 +392,25 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 12),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text('بيانات التوصيل والدفع',
                             style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w800)),
+                                fontSize: 16, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _nameCtrl,
-                          decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+                          decoration:
+                              const InputDecoration(labelText: 'الاسم الكامل'),
                         ),
                         const SizedBox(height: 10),
                         TextField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+                          decoration:
+                              const InputDecoration(labelText: 'رقم الهاتف'),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -311,28 +433,40 @@ class _CartScreenState extends State<CartScreen> {
                               const InputDecoration(labelText: 'طريقة الدفع'),
                           items: const [
                             DropdownMenuItem(
-                                value: 'cash', child: Text('الدفع عند الاستلام')),
+                                value: 'cash',
+                                child: Text('الدفع عند الاستلام')),
                             DropdownMenuItem(
-                                value: 'kuraimi', child: Text('حوالة / الكريمي')),
+                                value: 'kuraimi',
+                                child: Text('حوالة / الكريمي')),
                             DropdownMenuItem(
-                                value: 'jawali', child: Text('محفظة جوالي / كاش')),
+                                value: 'jawali',
+                                child: Text('محفظة جوالي / كاش')),
                           ],
                           onChanged: (val) {
-                            if (val != null) setState(() => _paymentMethod = val);
+                            if (val != null) {
+                              setState(() => _paymentMethod = val);
+                            }
                           },
                         ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
+                        const SizedBox(height: 18),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: LamasatColors.navy,
+                            foregroundColor: LamasatColors.goldLight,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
                           onPressed:
                               _submitting ? null : () => _submitOrder(state),
-                          child: _submitting
+                          icon: _submitting
                               ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
+                                  height: 18,
+                                  width: 18,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
+                                      strokeWidth: 2,
+                                      color: LamasatColors.goldLight),
                                 )
-                              : const Text('تأكيد وإرسال الطلب'),
+                              : const Icon(Icons.check_circle_outline_rounded),
+                          label: const Text('تأكيد وإرسال الطلب الآن'),
                         ),
                       ],
                     ),
@@ -367,16 +501,16 @@ class _SummaryRow extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontWeight: isBold ? FontWeight.w800 : FontWeight.w500,
+              fontWeight: isBold ? FontWeight.w900 : FontWeight.w600,
               fontSize: isBold ? 16 : 14,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
-              fontSize: isBold ? 16 : 14,
-              color: valueColor ?? (isBold ? AppTheme.primary : AppTheme.textPrimary),
+              fontWeight: isBold ? FontWeight.w900 : FontWeight.w800,
+              fontSize: isBold ? 17 : 14,
+              color: valueColor ?? (isBold ? LamasatColors.gold : null),
             ),
           ),
         ],

@@ -72,11 +72,11 @@ extension StoreCurrencyX on StoreCurrency {
   String format(double baseYer) {
     final amount = convertFromBase(baseYer);
     if (this == StoreCurrency.usd) {
-      return '${amount.toStringAsFixed(2)} \$';
+      return '\u2066${amount.toStringAsFixed(2)}\u2069 \$';
     }
     final intVal = amount.round();
     final formatted = _formatIntWithCommas(intVal);
-    return '$formatted $shortLabel';
+    return '\u2066$formatted\u2069 $shortLabel';
   }
 
   static String _formatIntWithCommas(int value) {
@@ -118,6 +118,7 @@ class Product {
   final String description;
   final String category;
   final String image;
+  final List<String> images;
   final List<ProductSize> sizes;
   final bool hidden;
   final bool outOfStock;
@@ -133,6 +134,7 @@ class Product {
     required this.description,
     required this.category,
     required this.image,
+    this.images = const [],
     this.sizes = const [],
     this.hidden = false,
     this.outOfStock = false,
@@ -182,7 +184,10 @@ class Product {
           : null,
       description: (json['description'] ?? '').toString(),
       category: (json['category'] ?? '').toString(),
-      image: (json['image'] ?? '').toString(),
+      image: _parseImages(json['image']).isNotEmpty
+          ? _parseImages(json['image']).first
+          : '',
+      images: _parseImages(json['image']),
       sizes: parsedSizes,
       hidden: json['hidden'] == true || json['hidden'] == 1,
       outOfStock: json['out_of_stock'] == true || json['out_of_stock'] == 1,
@@ -477,4 +482,38 @@ double _toDouble(dynamic value, {double fallback = 0.0}) {
   if (value is num) return value.toDouble();
   if (value is String) return double.tryParse(value) ?? fallback;
   return fallback;
+}
+
+List<String> _parseImages(dynamic raw) {
+  final urls = <String>[];
+  void addClean(dynamic item) {
+    if (item == null) return;
+    var s = item.toString().trim();
+    if (s.isEmpty) return;
+    if (s.startsWith('[') && s.endsWith(']')) {
+      try {
+        final decoded = jsonDecode(s);
+        if (decoded is List) {
+          for (final sub in decoded) {
+            addClean(sub);
+          }
+          return;
+        }
+      } catch (_) {}
+    }
+    s = s.replaceAll('pub-773ed84f528a4bdabc0f736bdcf4a6af.r2.dev', 'cdn.ibnalmukhtar.com');
+    if (!s.startsWith('http')) {
+      s = 'https://cdn.ibnalmukhtar.com/$s';
+    }
+    urls.add(s);
+  }
+
+  if (raw is List) {
+    for (final item in raw) {
+      addClean(item);
+    }
+  } else {
+    addClean(raw);
+  }
+  return urls;
 }

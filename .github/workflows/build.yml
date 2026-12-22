@@ -82,10 +82,10 @@ jobs:
           sed -i 's|<title>.*</title>|<title>لمسات منزلية</title>|' web/index.html
           sed -i 's/"name": ".*"/"name": "لمسات منزلية"/' web/manifest.json
           sed -i 's/"short_name": ".*"/"short_name": "لمسات"/' web/manifest.json
-          sed -i 's/"theme_color": ".*"/"theme_color": "#1A237E"/' web/manifest.json
-          sed -i 's/"background_color": ".*"/"background_color": "#1A237E"/' web/manifest.json
+          sed -i 's/"theme_color": ".*"/"theme_color": "#0D1B3E"/' web/manifest.json
+          sed -i 's/"background_color": ".*"/"background_color": "#0D1B3E"/' web/manifest.json
           sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="لمسات منزلية"/' web/index.html
-          sed -i 's|</head>|<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
+          sed -i 's|</head>|<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
 
           if [ -d "assets/icons" ]; then
             mkdir -p android/app/src/main/res/mipmap-mdpi \
@@ -108,7 +108,7 @@ jobs:
             cat << 'XMLEOF' > android/app/src/main/res/values/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#1A237E</color>
+              <color name="ic_launcher_background">#0D1B3E</color>
           </resources>
           XMLEOF
 
@@ -147,7 +147,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Build Web (No PWA Cache)
-        run: flutter build web --release --base-href /${{ github.event.repository.name }}/ --pwa-strategy=none
+        run: flutter build web --release --web-renderer html --base-href /${{ github.event.repository.name }}/ --pwa-strategy=none
 
       - name: Copy APK into Web for direct download
         run: cp build/app/outputs/flutter-apk/app-release.apk build/web/lamasat.apk

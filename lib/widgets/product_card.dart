@@ -14,18 +14,26 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<StoreState>();
     final wished = state.isWishlisted(product.id);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ProductDetailScreen(product: product),
-          ),
-        );
-      },
-      child: Card(
-        clipBehavior: Clip.antiAlias,
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? LamasatColors.cardDark : LamasatColors.cardLight,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: LamasatColors.gold.withOpacity(isDark ? 0.2 : 0.25),
+        ),
+        boxShadow: LamasatFX.softShadow(isDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ProductDetailScreen(product: product),
+            ),
+          );
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -33,23 +41,38 @@ class ProductCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Container(
-                    color: const Color(0xFFF1F5F9),
-                    child: product.image.isNotEmpty
-                        ? Image.network(
-                            product.image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 40,
-                              color: AppTheme.textMuted,
+                  Hero(
+                    tag: 'product_${product.id}',
+                    child: Container(
+                      color: isDark
+                          ? const Color(0xFF0C152B)
+                          : const Color(0xFFF7F8FC),
+                      child: product.image.isNotEmpty
+                          ? Image.network(
+                              product.image,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (_, child, progress) {
+                                if (progress == null) return child;
+                                return Center(
+                                  child: Icon(
+                                    Icons.image_outlined,
+                                    size: 32,
+                                    color: LamasatColors.gold.withOpacity(0.4),
+                                  ),
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 36,
+                                color: LamasatColors.mutedLight,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.shopping_bag_outlined,
+                              size: 36,
+                              color: LamasatColors.mutedLight,
                             ),
-                          )
-                        : const Icon(
-                            Icons.shopping_bag_outlined,
-                            size: 40,
-                            color: AppTheme.textMuted,
-                          ),
+                    ),
                   ),
                   if (product.hasDiscount)
                     Positioned(
@@ -57,17 +80,25 @@ class ProductCard extends StatelessWidget {
                       right: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.danger,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFE11D48), Color(0xFFBE123C)],
+                          ),
                           borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 6,
+                            ),
+                          ],
                         ),
                         child: Text(
-                          '-${product.discountPercent}%',
+                          'وفر ${product.discountPercent}%',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -75,40 +106,74 @@ class ProductCard extends StatelessWidget {
                   Positioned(
                     top: 6,
                     left: 6,
-                    child: Material(
-                      color: Colors.white.withOpacity(0.9),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => state.toggleWishlist(product.id),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            wished ? Icons.favorite : Icons.favorite_border,
-                            size: 18,
-                            color: wished ? AppTheme.danger : AppTheme.textMuted,
-                          ),
+                    child: GestureDetector(
+                      onTap: () => state.toggleWishlist(product.id),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? LamasatColors.navyDark.withOpacity(0.85)
+                              : Colors.white.withOpacity(0.92),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.12),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          wished ? Icons.favorite : Icons.favorite_border,
+                          size: 17,
+                          color: wished
+                              ? LamasatColors.danger
+                              : LamasatColors.mutedLight,
                         ),
                       ),
                     ),
                   ),
+                  if (product.sizes.isNotEmpty && !product.outOfStock)
+                    Positioned(
+                      bottom: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: LamasatColors.navy.withOpacity(0.86),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: LamasatColors.gold.withOpacity(0.5),
+                          ),
+                        ),
+                        child: Text(
+                          '${product.sizes.length} خيارات',
+                          style: const TextStyle(
+                            color: LamasatColors.goldLight,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (product.outOfStock)
                     Container(
-                      color: Colors.black.withOpacity(0.45),
+                      color: Colors.black.withOpacity(0.52),
                       alignment: Alignment.center,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                            horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.black87,
-                          borderRadius: BorderRadius.circular(8),
+                          color: LamasatColors.navyDark.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: LamasatColors.gold),
                         ),
                         child: const Text(
                           'نفد من المخزون',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -117,7 +182,7 @@ class ProductCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -125,15 +190,18 @@ class ProductCard extends StatelessWidget {
                     product.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: TextStyle(
+                      fontSize: 12.8,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
+                      color: isDark
+                          ? LamasatColors.textDark
+                          : LamasatColors.textLight,
                       height: 1.25,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
                         child: Column(
@@ -141,18 +209,20 @@ class ProductCard extends StatelessWidget {
                           children: [
                             Text(
                               state.formatPrice(product.price),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.primary,
+                                fontWeight: FontWeight.w900,
+                                color: isDark
+                                    ? LamasatColors.goldLight
+                                    : LamasatColors.navy,
                               ),
                             ),
                             if (product.hasDiscount)
                               Text(
                                 state.formatPrice(product.originalPrice!),
                                 style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textMuted,
+                                  fontSize: 10.8,
+                                  color: LamasatColors.mutedLight,
                                   decoration: TextDecoration.lineThrough,
                                 ),
                               ),
@@ -161,7 +231,7 @@ class ProductCard extends StatelessWidget {
                       ),
                       if (!product.outOfStock)
                         InkWell(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             if (product.sizes.isNotEmpty) {
                               Navigator.of(context).push(
@@ -174,8 +244,12 @@ class ProductCard extends StatelessWidget {
                               state.addToCart(product);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content:
-                                      Text('تمت إضافة "${product.name}" للسلة'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: LamasatColors.navy,
+                                  content: Text(
+                                    'تمت إضافة "${product.name}" إلى السلة',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
                                   duration: const Duration(seconds: 2),
                                 ),
                               );
@@ -184,13 +258,14 @@ class ProductCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppTheme.primary,
-                              borderRadius: BorderRadius.circular(10),
+                              gradient: LamasatFX.goldAccent,
+                              borderRadius: BorderRadius.circular(11),
+                              boxShadow: LamasatFX.goldGlow(),
                             ),
                             child: const Icon(
                               Icons.add_shopping_cart_rounded,
-                              size: 18,
-                              color: Colors.white,
+                              size: 17,
+                              color: LamasatColors.navyDark,
                             ),
                           ),
                         ),
@@ -201,6 +276,64 @@ class ProductCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class SkeletonProductCard extends StatelessWidget {
+  const SkeletonProductCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = isDark ? const Color(0xFF1A294B) : const Color(0xFFE6EAF2);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? LamasatColors.cardDark : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Container(color: base)),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 12,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: base,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 12,
+                  width: 90,
+                  decoration: BoxDecoration(
+                    color: base,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  height: 14,
+                  width: 65,
+                  decoration: BoxDecoration(
+                    color: base,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

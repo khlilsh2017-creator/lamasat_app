@@ -8,12 +8,26 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
   group('StoreCurrency conversion', () {
     test('converts YER base price to SAR, USD, and YER_NEW accurately', () {
       expect(StoreCurrency.yer.convertFromBase(1400), 1400);
       expect(StoreCurrency.yerNew.convertFromBase(1400), 4200);
       expect(StoreCurrency.sar.convertFromBase(1400), 10);
       expect(StoreCurrency.usd.convertFromBase(535), 1.0);
+      expect(StoreCurrency.yer.format(1500), '\u20661,500\u2069 ر.ي');
+      expect(StoreCurrency.yer.format(12900), '\u206612,900\u2069 ر.ي');
+    });
+
+    test('parses product image list from Cloudflare Worker', () {
+      final p = Product.fromJson({
+        'id': 99,
+        'name': 'طقم قدور',
+        'price': 12900,
+        'image': ['https://cdn.ibnalmukhtar.com/a.webp', 'https://cdn.ibnalmukhtar.com/b.webp'],
+      });
+      expect(p.image, 'https://cdn.ibnalmukhtar.com/a.webp');
+      expect(p.images.length, 2);
     });
   });
 

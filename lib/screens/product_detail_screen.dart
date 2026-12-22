@@ -61,189 +61,312 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<StoreState>();
     final wished = state.isWishlisted(widget.product.id);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            icon: Icon(wished ? Icons.favorite : Icons.favorite_border),
-            onPressed: () => state.toggleWishlist(widget.product.id),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 100),
-        children: [
-          AspectRatio(
-            aspectRatio: 1.05,
-            child: Container(
-              color: const Color(0xFFF1F5F9),
-              child: widget.product.image.isNotEmpty
-                  ? Image.network(
-                      widget.product.image,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.image_not_supported_outlined,
-                        size: 64,
-                        color: AppTheme.textMuted,
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 330,
+            pinned: true,
+            backgroundColor: LamasatColors.navy,
+            actions: [
+              IconButton(
+                icon: Icon(
+                  wished ? Icons.favorite : Icons.favorite_border,
+                  color: wished ? LamasatColors.danger : Colors.white,
+                ),
+                onPressed: () => state.toggleWishlist(widget.product.id),
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                color: isDark ? const Color(0xFF0C152B) : Colors.white,
+                child: widget.product.images.isEmpty
+                    ? const Icon(Icons.shopping_bag_outlined, size: 64)
+                    : PageView.builder(
+                        itemCount: widget.product.images.length,
+                        itemBuilder: (_, idx) {
+                          final imgUrl = widget.product.images[idx];
+                          final viewer = InteractiveViewer(
+                            maxScale: 3.0,
+                            child: Image.network(
+                              imgUrl,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 64,
+                              ),
+                            ),
+                          );
+                          return idx == 0
+                              ? Hero(
+                                  tag: 'product_${widget.product.id}',
+                                  child: viewer,
+                                )
+                              : viewer;
+                        },
                       ),
-                    )
-                  : const Icon(Icons.shopping_bag_outlined, size: 64),
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.product.category.isNotEmpty)
-                  Chip(
-                    label: Text(widget.product.category),
-                    backgroundColor: AppTheme.primary.withOpacity(0.08),
-                    labelStyle: const TextStyle(
-                      color: AppTheme.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.product.category.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: LamasatColors.gold.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: LamasatColors.gold.withOpacity(0.5),
+                            ),
+                          ),
+                          child: Text(
+                            widget.product.category,
+                            style: TextStyle(
+                              color: isDark
+                                  ? LamasatColors.goldLight
+                                  : LamasatColors.navy,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      if (widget.product.hasDiscount)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: LamasatColors.danger,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'خصم ${widget.product.discountPercent}%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.product.name,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      height: 1.3,
                     ),
                   ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.product.name,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Text(
-                      state.formatPrice(_effectivePrice),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: AppTheme.primary,
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LamasatFX.navyHeader,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: LamasatColors.gold.withOpacity(0.45),
                       ),
                     ),
-                    if (widget.product.hasDiscount) ...[
-                      const SizedBox(width: 10),
-                      Text(
-                        state.formatPrice(widget.product.originalPrice!),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: AppTheme.textMuted,
-                          decoration: TextDecoration.lineThrough,
+                    child: Row(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'السعر الحالي',
+                              style: TextStyle(
+                                  color: Colors.white70, fontSize: 11.5),
+                            ),
+                            Text(
+                              state.formatPrice(_effectivePrice),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: LamasatColors.goldLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (widget.product.hasDiscount) ...[
+                          const SizedBox(width: 14),
+                          Text(
+                            state.formatPrice(widget.product.originalPrice!),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Colors.white54,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: widget.product.outOfStock
+                                ? LamasatColors.danger.withOpacity(0.25)
+                                : LamasatColors.success.withOpacity(0.22),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            widget.product.outOfStock ? 'غير متوفر' : 'متوفر',
+                            style: TextStyle(
+                              color: widget.product.outOfStock
+                                  ? Colors.redAccent
+                                  : Colors.greenAccent,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.product.sizes.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    const Text(
+                      'اختر المقاس / الخيار',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: widget.product.sizes.map((s) {
+                        final selected = _selectedSize?.name == s.name;
+                        return ChoiceChip(
+                          label: Text(
+                            s.price > 0
+                                ? '${s.name} • ${state.formatPrice(s.price)}'
+                                : s.name,
+                          ),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _selectedSize = s),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      const Text(
+                        'الكمية المطلوبة:',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                      const Spacer(),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: LamasatColors.gold.withOpacity(0.4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed:
+                                  _qty > 1 ? () => setState(() => _qty--) : null,
+                              icon: const Icon(Icons.remove_rounded),
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              child: Text(
+                                '$_qty',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => setState(() => _qty++),
+                              icon: const Icon(Icons.add_rounded),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ],
-                ),
-                if (widget.product.sizes.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  const Text(
-                    'اختر المقاس / الخيار:',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: widget.product.sizes.map((s) {
-                      final selected = _selectedSize?.name == s.name;
-                      return ChoiceChip(
-                        label: Text(
-                          s.price > 0
-                              ? '${s.name} (${state.formatPrice(s.price)})'
-                              : s.name,
-                        ),
-                        selected: selected,
-                        onSelected: (_) => setState(() => _selectedSize = s),
-                      );
-                    }).toList(),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Row(
-                  children: [
+                  if (widget.product.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 20),
                     const Text(
-                      'الكمية:',
+                      'تفاصيل ومواصفات المنتج',
                       style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
-                    const SizedBox(width: 12),
-                    IconButton.outlined(
-                      onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
-                      icon: const Icon(Icons.remove),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text(
-                        '$_qty',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                    const SizedBox(height: 8),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Text(
+                          widget.product.description,
+                          style: const TextStyle(fontSize: 14, height: 1.65),
+                        ),
                       ),
-                    ),
-                    IconButton.outlined(
-                      onPressed: () => setState(() => _qty++),
-                      icon: const Icon(Icons.add),
                     ),
                   ],
-                ),
-                if (widget.product.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  const Text(
-                    'وصف المنتج',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.product.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.6,
-                      color: AppTheme.textPrimary,
+                  if (_similar.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'منتجات مشابهة قد تعجبك',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
-                  ),
-                ],
-                if (_similar.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  const Text(
-                    'منتجات مشابهة',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 240,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _similar.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (_, i) => SizedBox(
-                        width: 158,
-                        child: ProductCard(product: _similar[i]),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 248,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _similar.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) => SizedBox(
+                          width: 162,
+                          child: ProductCard(product: _similar[i]),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: isDark ? LamasatColors.cardDark : Colors.white,
+            border: Border(
+              top: BorderSide(color: LamasatColors.gold.withOpacity(0.3)),
+            ),
+            boxShadow: LamasatFX.softShadow(isDark),
           ),
           child: Row(
             children: [
               Expanded(
                 flex: 3,
                 child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: LamasatColors.navy,
+                    foregroundColor: LamasatColors.goldLight,
+                  ),
                   onPressed: widget.product.outOfStock
                       ? null
                       : () {
@@ -254,28 +377,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                                content: Text('تمت إضافة المنتج إلى السلة')),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: LamasatColors.navy,
+                              content: Text('تمت إضافة المنتج إلى السلة بنجاح'),
+                            ),
                           );
                         },
                   icon: const Icon(Icons.add_shopping_cart_rounded),
                   label: Text(
                     widget.product.outOfStock
                         ? 'نفد من المخزون'
-                        : 'أضف للسلة',
+                        : 'أضف للسلة • ${state.formatPrice(_effectivePrice * _qty)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.success,
-                    side: const BorderSide(color: AppTheme.success),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: LamasatColors.success,
+                    foregroundColor: Colors.white,
                   ),
                   onPressed: () => _orderViaWhatsApp(state),
                   icon: const Icon(Icons.chat_rounded, size: 18),
