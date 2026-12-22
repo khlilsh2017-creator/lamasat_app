@@ -75,8 +75,7 @@ class _CartScreenState extends State<CartScreen> {
       final itemsSummary = state.cart
           .map((i) =>
               '- ${i.name}${i.sizeName.isNotEmpty ? " (${i.sizeName})" : ""} × ${i.qty}')
-          .join('
-');
+          .join('\n');
       final formattedTotal = state.formatPrice(total);
 
       state.clearCart();
@@ -87,8 +86,7 @@ class _CartScreenState extends State<CartScreen> {
         context: context,
         builder: (_) => AlertDialog(
           title: const Text('تم استلام طلبك بنجاح'),
-          content: Text('رقم الطلب: #$orderId
-الإجمالي: $formattedTotal'),
+          content: Text('رقم الطلب: #$orderId\nالإجمالي: $formattedTotal'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -97,15 +95,10 @@ class _CartScreenState extends State<CartScreen> {
             ElevatedButton.icon(
               onPressed: () async {
                 Navigator.pop(context);
-                final msg = 'تأكيد طلب رقم #$orderId من تطبيق ${AppConfig.storeName}
-'
-                    'الاسم: ${_nameCtrl.text.trim()}
-'
-                    'العنوان: ${_addressCtrl.text.trim()}
-'
-                    'المنتجات:
-$itemsSummary
-'
+                final msg = 'تأكيد طلب رقم #$orderId من تطبيق ${AppConfig.storeName}\n'
+                    'الاسم: ${_nameCtrl.text.trim()}\n'
+                    'العنوان: ${_addressCtrl.text.trim()}\n'
+                    'المنتجات:\n$itemsSummary\n'
                     'الإجمالي: $formattedTotal';
                 final uri = Uri.parse(
                     'https://wa.me/${AppConfig.whatsappPhone}?text=${Uri.encodeComponent(msg)}');

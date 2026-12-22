@@ -47,14 +47,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _orderViaWhatsApp(StoreState state) async {
     final sizeText =
-        _selectedSize != null ? '
-المقاس/النوع: ${_selectedSize!.name}' : '';
-    final msg = 'مرحباً متجر ${AppConfig.storeName}، أرغب بطلب المنتج:
-'
-        '${widget.product.name}$sizeText
-'
-        'الكمية: $_qty
-'
+        _selectedSize != null ? '\nالمقاس/النوع: ${_selectedSize!.name}' : '';
+    final msg = 'مرحباً متجر ${AppConfig.storeName}، أرغب بطلب المنتج:\n'
+        '${widget.product.name}$sizeText\n'
+        'الكمية: $_qty\n'
         'السعر: ${state.formatPrice(_effectivePrice * _qty)}';
     final uri = Uri.parse(
         'https://wa.me/${AppConfig.whatsappPhone}?text=${Uri.encodeComponent(msg)}');

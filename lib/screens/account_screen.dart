@@ -283,8 +283,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold)),
                             subtitle: Text(
-                              '${order.createdAt}
-الحالة: ${order.status}',
+                              '${order.createdAt}\nالحالة: ${order.status}',
                             ),
                             isThreeLine: true,
                             trailing: Text(
