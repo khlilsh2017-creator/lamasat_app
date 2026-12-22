@@ -1,0 +1,174 @@
+name: Build Lamasat APK and Web
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Use Google Maven Central Mirror (Avoid 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          gradle.allprojects {
+            buildscript.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+            repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          EOF
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.22.0
+
+      - name: Generate project files
+        run: |
+          flutter create . --platforms android,web --org com.lamasat.store --project-name lamasat_app
+          rm -f test/widget_test.dart
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Brand as Lamasat (Android + Web + Adaptive Icons)
+        run: |
+          sed -i 's/android:label=".*"/android:label="لمسات منزلية"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon' android/app/src/main/AndroidManifest.xml || sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"|' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+
+          sed -i 's|<title>.*</title>|<title>لمسات منزلية</title>|' web/index.html
+          sed -i 's/"name": ".*"/"name": "لمسات منزلية"/' web/manifest.json
+          sed -i 's/"short_name": ".*"/"short_name": "لمسات"/' web/manifest.json
+          sed -i 's/"theme_color": ".*"/"theme_color": "#1A237E"/' web/manifest.json
+          sed -i 's/"background_color": ".*"/"background_color": "#1A237E"/' web/manifest.json
+          sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="لمسات منزلية"/' web/index.html
+          sed -i 's|</head>|<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
+
+          if [ -d "assets/icons" ]; then
+            mkdir -p android/app/src/main/res/mipmap-mdpi \
+                     android/app/src/main/res/mipmap-hdpi \
+                     android/app/src/main/res/mipmap-xhdpi \
+                     android/app/src/main/res/mipmap-xxhdpi \
+                     android/app/src/main/res/mipmap-xxxhdpi \
+                     android/app/src/main/res/mipmap-anydpi-v26 \
+                     android/app/src/main/res/drawable-xxxhdpi \
+                     android/app/src/main/res/values \
+                     web/icons
+
+            cp -f assets/icons/ic_launcher_48.png  android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_72.png  android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_96.png  android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_foreground_432.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png
+
+            cat << 'XMLEOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#1A237E</color>
+          </resources>
+          XMLEOF
+
+            cat << 'XMLEOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XMLEOF
+
+            cp -f assets/icons/favicon.png  web/favicon.png
+            cp -f assets/icons/Icon-192.png web/icons/Icon-192.png
+            cp -f assets/icons/Icon-512.png web/icons/Icon-512.png
+            cp -f assets/icons/Icon-192.png web/icons/Icon-maskable-192.png
+            cp -f assets/icons/Icon-512.png web/icons/Icon-maskable-512.png
+            echo "Applied Lamasat icons successfully!"
+          fi
+
+      - name: Find Dart errors
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Build APK
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && break
+            echo "Build APK attempt $i failed, retrying in 10s..."
+            sleep 10
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamasat-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Build Web (No PWA Cache)
+        run: flutter build web --release --base-href /${{ github.event.repository.name }}/ --pwa-strategy=none
+
+      - name: Copy APK into Web for direct download
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/web/lamasat.apk
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

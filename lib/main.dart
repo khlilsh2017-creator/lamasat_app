@@ -1,0 +1,36 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+import 'config/app_config.dart';
+import 'screens/main_shell.dart';
+import 'state/store_state.dart';
+import 'theme/app_theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LamasatApp());
+}
+
+class LamasatApp extends StatelessWidget {
+  const LamasatApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => StoreState()..initialize(),
+      child: MaterialApp(
+        title: AppConfig.storeName,
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('ar', 'YE'),
+        supportedLocales: const [Locale('ar', 'YE'), Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.lightTheme,
+        home: const MainShell(),
+      ),
+    );
+  }
+}
