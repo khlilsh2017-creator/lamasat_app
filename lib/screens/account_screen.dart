@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../models/store_models.dart';
+import '../services/notification_service.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bidi_safe_text.dart';
@@ -430,6 +431,44 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
               value: state.isDarkMode,
               onChanged: (_) => state.toggleDarkMode(),
+            ),
+            const Divider(height: 8),
+
+            // إشعارات العروض والمنتجات الجديدة
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                NotificationService.isSubscribed
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_outlined,
+                color: LamasatColors.blue,
+              ),
+              title: const Text('إشعارات العروض والمنتجات الجديدة',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              subtitle: Text(
+                NotificationService.isSubscribed
+                    ? 'مفعلة ومتصلة بسيرفر المتجر'
+                    : 'اضغط لتفعيل إشعارات العروض والمنتجات',
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () async {
+                final ok = await NotificationService.initialize();
+                if (!context.mounted) return;
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor:
+                        ok ? LamasatColors.success : LamasatColors.orange,
+                    content: Text(
+                      ok
+                          ? 'تم تفعيل الإشعارات بنجاح'
+                          : 'يرجى السماح بالإشعارات من إعدادات الجهاز',
+                    ),
+                  ),
+                );
+              },
             ),
             const Divider(height: 8),
 

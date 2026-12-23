@@ -67,6 +67,71 @@ jobs:
           flutter create . --platforms android,web --org com.lamasat.store --project-name lamasat_app
           rm -f test/widget_test.dart
 
+      - name: Configure Firebase (Android google-services.json + Gradle + Web SW)
+        run: |
+          cp -f assets/firebase/google-services.json android/app/google-services.json
+
+          python3 - << 'PYEOF'
+          import os
+
+          # 1. Add Google Services plugin to android/settings.gradle
+          sg_path = 'android/settings.gradle'
+          if os.path.exists(sg_path):
+              with open(sg_path, 'r', encoding='utf-8') as f:
+                  sg = f.read()
+              if 'com.google.gms.google-services' not in sg and 'plugins {' in sg:
+                  sg = sg.replace(
+                      'plugins {',
+                      'plugins {\n    id "com.google.gms.google-services" version "4.4.1" apply false',
+                      1,
+                  )
+                  with open(sg_path, 'w', encoding='utf-8') as f:
+                      f.write(sg)
+                  print('Injected google-services into android/settings.gradle')
+
+          # 2. Apply Google Services plugin in android/app/build.gradle and ensure minSdk >= 21
+          bg_path = 'android/app/build.gradle'
+          if os.path.exists(bg_path):
+              with open(bg_path, 'r', encoding='utf-8') as f:
+                  bg = f.read()
+              if 'com.google.gms.google-services' not in bg:
+                  if 'id "dev.flutter.flutter-gradle-plugin"' in bg:
+                      bg = bg.replace(
+                          'id "dev.flutter.flutter-gradle-plugin"',
+                          'id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"',
+                          1,
+                      )
+                  else:
+                      bg += '\napply plugin: "com.google.gms.google-services"\n'
+              bg = bg.replace('minSdk = flutter.minSdkVersion', 'minSdk = 21')
+              bg = bg.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 21')
+              with open(bg_path, 'w', encoding='utf-8') as f:
+                  f.write(bg)
+              print('Configured android/app/build.gradle for Firebase')
+          PYEOF
+
+          cat << 'SWEOF' > web/firebase-messaging-sw.js
+          importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
+          importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js');
+          firebase.initializeApp({
+            apiKey: "AIzaSyDPYf4kSZOjfSMHz5AOju64I8RmZ-5Av6c",
+            authDomain: "my-khalil-929bf.firebaseapp.com",
+            projectId: "my-khalil-929bf",
+            storageBucket: "my-khalil-929bf.firebasestorage.app",
+            messagingSenderId: "132226170517",
+            appId: "1:132226170517:web:2faa5ff6cb3a55aff2259c"
+          });
+          const messaging = firebase.messaging();
+          messaging.onBackgroundMessage((payload) => {
+            const title = (payload.notification && payload.notification.title) || 'لمسات منزلية';
+            const options = {
+              body: (payload.notification && payload.notification.body) || '',
+              icon: 'icons/Icon-192.png'
+            };
+            self.registration.showNotification(title, options);
+          });
+          SWEOF
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -77,7 +142,7 @@ jobs:
         run: |
           sed -i 's/android:label=".*"/android:label="لمسات منزلية"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon' android/app/src/main/AndroidManifest.xml || sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"|' android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' android/app/src/main/AndroidManifest.xml
 
           sed -i 's|<title>.*</title>|<title>لمسات منزلية</title>|' web/index.html
           sed -i 's/"name": ".*"/"name": "لمسات منزلية"/' web/manifest.json
@@ -85,7 +150,7 @@ jobs:
           sed -i 's/"theme_color": ".*"/"theme_color": "#104080"/' web/manifest.json
           sed -i 's/"background_color": ".*"/"background_color": "#FFFFFF"/' web/manifest.json
           sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="لمسات منزلية"/' web/index.html
-          sed -i 's|</head>|<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
+          sed -i 's|</head>|<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /></head>|' web/index.html
 
           if [ -d "assets/icons" ]; then
             mkdir -p android/app/src/main/res/mipmap-mdpi \
