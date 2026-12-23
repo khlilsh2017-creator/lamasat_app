@@ -19,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   final _bannerController = PageController(viewportFraction: 0.92);
   int _bannerIndex = 0;
 
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     _bannerController.dispose();
     super.dispose();
   }
@@ -156,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: () => state.refreshProducts(forceRefresh: true),
         child: CustomScrollView(
           controller: _scrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
             SliverToBoxAdapter(
               child: Stack(
@@ -274,8 +277,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: TextField(
                         controller: _searchController,
+                        focusNode: _searchFocusNode,
                         textInputAction: TextInputAction.search,
                         onChanged: (val) => state.search(val),
+                        onSubmitted: (_) => _searchFocusNode.unfocus(),
+                        onTapOutside: (_) => _searchFocusNode.unfocus(),
                         decoration: InputDecoration(
                           hintText: 'ابحث عن أدوات منزلية، أجهزة كهربائية...',
                           prefixIcon: const Icon(
@@ -286,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ? IconButton(
                                   icon: const Icon(Icons.close_rounded),
                                   onPressed: () {
+                                    _searchFocusNode.unfocus();
                                     _searchController.clear();
                                     state.clearSearch();
                                   },

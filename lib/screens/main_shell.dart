@@ -164,6 +164,7 @@ class _MainShellState extends State<MainShell> {
     }
     final state = context.read<StoreState>();
     if (state.searchQuery.isNotEmpty) {
+      FocusManager.instance.primaryFocus?.unfocus();
       state.clearSearch();
       return;
     }
@@ -280,7 +281,10 @@ class _MainShellState extends State<MainShell> {
                 }
 
                 return GestureDetector(
-                  onTap: () => setState(() => _index = i),
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() => _index = i);
+                  },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     padding: EdgeInsets.symmetric(

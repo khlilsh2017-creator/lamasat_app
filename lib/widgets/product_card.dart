@@ -67,6 +67,7 @@ class _ProductCardState extends State<ProductCard> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           final heroTag = 'product_${product.id}_${identityHashCode(this)}';
           Navigator.of(context).push(
             MaterialPageRoute(
