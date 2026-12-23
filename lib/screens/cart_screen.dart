@@ -8,7 +8,9 @@ import '../widgets/price_text.dart';
 import 'checkout_screen.dart';
 
 class CartScreen extends StatelessWidget {
-  const CartScreen({super.key});
+  final VoidCallback? onShopNow;
+
+  const CartScreen({super.key, this.onShopNow});
 
   @override
   Widget build(BuildContext context) {
@@ -30,20 +32,37 @@ class CartScreen extends StatelessWidget {
         ],
       ),
       body: state.cart.isEmpty
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.shopping_bag_outlined,
-                      size: 72, color: LamasatColors.orange),
-                  SizedBox(height: 12),
-                  Text('سلة التسوق فارغة حالياً',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  SizedBox(height: 4),
-                  Text('تصفح أحدث المنتجات وأضف ما يعجبك هنا',
-                      style: TextStyle(color: LamasatColors.mutedLight)),
-                ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.shopping_bag_outlined,
+                        size: 72, color: LamasatColors.orange),
+                    const SizedBox(height: 12),
+                    const Text('سلة التسوق فارغة حالياً',
+                        style: TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    const Text('تصفح أحدث المنتجات وأضف ما يعجبك هنا',
+                        style: TextStyle(color: LamasatColors.mutedLight)),
+                    if (onShopNow != null) ...[
+                      const SizedBox(height: 20),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: LamasatColors.orange,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 28, vertical: 13),
+                        ),
+                        onPressed: onShopNow,
+                        icon: const Icon(Icons.shopping_bag_rounded),
+                        label: const Text('تسوق الآن'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             )
           : Column(

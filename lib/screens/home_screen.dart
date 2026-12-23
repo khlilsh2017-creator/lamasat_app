@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/bidi_safe_text.dart';
 import '../widgets/product_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -126,25 +127,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final banners = [
       (
-        title: 'أناقة منزلك تبدأ من لمسات',
-        subtitle: 'أحدث الأجهزة الكهربائية والأدوات المنزلية بأفضل الأسعار في اليمن',
-        badge: 'توصيل سريع لصنعاء والمحافظات',
-        icon: Icons.auto_awesome_rounded,
-        colors: [LamasatColors.blueLight, LamasatColors.blueDark],
+        title: 'توصيل لباب منزلك',
+        subtitle: 'شحن سريع داخل صنعاء بـ 800 ر.ي وللمحافظات بـ 1,500 ر.ي',
+        badge: 'توصيل سريع وموثوق',
+        image: 'assets/banners/banner_delivery.jpg',
+        scrimColor: LamasatColors.blueDark,
       ),
       (
-        title: 'خصومات تلقائية ونقاط ولاء 10%',
-        subtitle: 'اجمع نقاطاً مع كل طلب أو دعوة صديق واستردها نقداً أو كمشتريات',
-        badge: 'نظام المكافآت الفوري',
-        icon: Icons.workspace_premium_rounded,
-        colors: [LamasatColors.orange, const Color(0xFFC25E00)],
+        title: 'خصومات وأفضل الأسعار',
+        subtitle: 'أحدث الأجهزة الكهربائية والأدوات المنزلية بأقل سعر وأعلى جودة',
+        badge: 'عروض وتخفيضات حصرية',
+        image: 'assets/banners/banner_discounts.jpg',
+        scrimColor: const Color(0xFFB45309),
       ),
       (
-        title: 'اطلب بضغطة زر عبر واتساب',
-        subtitle: 'تأكيد فوري وخدمة عملاء سريعة مع خيارات دفع مرنة',
-        badge: 'دفع عند الاستلام أو حوالة',
-        icon: Icons.support_agent_rounded,
-        colors: [const Color(0xFF0E7490), LamasatColors.blueDark],
+        title: 'فحص الجودة وخدمة سريعة',
+        subtitle: 'تغليف آمن وفحص قبل التسليم مع دفع مرن عند الاستلام أو حوالة',
+        badge: 'خدمات متكاملة لراحتك',
+        image: 'assets/banners/banner_services.jpg',
+        scrimColor: const Color(0xFF0B3B52),
       ),
     ];
 
@@ -309,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   children: [
                     SizedBox(
-                      height: 146,
+                      height: 168,
                       child: PageView.builder(
                         controller: _bannerController,
                         itemCount: banners.length,
@@ -318,78 +319,92 @@ class _HomeScreenState extends State<HomeScreen> {
                           final b = banners[i];
                           return Container(
                             margin: const EdgeInsets.symmetric(horizontal: 5),
-                            padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topRight,
-                                end: Alignment.bottomLeft,
-                                colors: b.colors,
-                              ),
                               borderRadius: BorderRadius.circular(22),
                               boxShadow: LamasatFX.softShadow(isDark),
                             ),
-                            child: Row(
+                            clipBehavior: Clip.antiAlias,
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 9, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.2),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          b.badge,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        b.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        b.subtitle,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ],
+                                Image.asset(
+                                  b.image,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.centerLeft,
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.centerRight,
+                                      end: Alignment.centerLeft,
+                                      stops: const [0.0, 0.48, 0.72],
+                                      colors: [
+                                        b.scrimColor.withOpacity(0.88),
+                                        b.scrimColor.withOpacity(0.55),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Container(
-                                  width: 54,
-                                  height: 54,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.16),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    b.icon,
-                                    color: Colors.white,
-                                    size: 28,
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      14, 16, 16, 16),
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: FractionallySizedBox(
+                                      widthFactor: 0.56,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 9, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  Colors.white.withOpacity(0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              b.badge,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            b.title,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16.5,
+                                              fontWeight: FontWeight.w900,
+                                              height: 1.2,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          BidiSafeText(
+                                            b.subtitle,
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 11.8,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -537,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            if (state.isLoadingInitial || state.isSearching)
+            if (state.isLoadingInitial || state.isLoadingCategory || state.isSearching)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 sliver: SliverGrid(

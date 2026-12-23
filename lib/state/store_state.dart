@@ -19,7 +19,10 @@ class StoreState extends ChangeNotifier {
   List<CategoryItem> categories = [];
   List<FeaturedSectionConfig> featuredSections = [];
   Map<String, List<Product>> featuredProducts = {};
+  Map<String, List<String>> categoryPreviewImages = {};
+  final Map<String, List<Product>> _categoryCache = {};
   final Map<int, Product> _fullProductCache = {};
+  bool _loadingCategoryPreviews = false;
 
   List<DiscountCode> discountCodes = [];
   List<GradualDiscount> gradualDiscounts = [];
@@ -34,6 +37,7 @@ class StoreState extends ChangeNotifier {
   String selectedCategory = 'all';
   String searchQuery = '';
   bool isLoadingInitial = false;
+  bool isLoadingCategory = false;
   bool isLoadingMore = false;
   bool isSearching = false;
   bool hasMore = true;
@@ -190,29 +194,106 @@ class StoreState extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> refreshProducts({String? category}) async {
-    if (category != null) {
-      selectedCategory = category;
+  /// جلب 2-3 صور معاينة حقيقية لكل قسم لاستخدامها في البطاقات المتحركة بصفحة الأقسام
+  Future<void> loadCategoryPreviews() async {
+    if (_loadingCategoryPreviews || categories.isEmpty) return;
+    _loadingCategoryPreviews = true;
+
+    void harvestFrom(Iterable<Product> list) {
+      for (final p in list) {
+        if (p.category.isEmpty || p.image.isEmpty) continue;
+        final imgs = categoryPreviewImages.putIfAbsent(p.category, () => []);
+        if (imgs.length < 3 && !imgs.contains(p.image)) {
+          imgs.add(p.image);
+        }
+      }
     }
+
+    harvestFrom(products);
+    for (final list in featuredProducts.values) {
+      harvestFrom(list);
+    }
+    if (categoryPreviewImages.isNotEmpty) {
+      notifyListeners();
+    }
+
+    final missing = categories
+        .map((c) => c.name)
+        .where((name) => (categoryPreviewImages[name]?.length ?? 0) < 3)
+        .toList();
+
+    for (int i = 0; i < missing.length; i += 4) {
+      final batch = missing.skip(i).take(4).toList();
+      await Future.wait(batch.map((catName) async {
+        try {
+          final items = await api.fetchProducts(
+            page: 1,
+            limit: 4,
+            category: catName,
+          );
+          if (items.isNotEmpty) {
+            _categoryCache.putIfAbsent(catName, () => items);
+            final urls = items
+                .map((p) => p.image)
+                .where((u) => u.isNotEmpty)
+                .toSet()
+                .take(3)
+                .toList();
+            if (urls.isNotEmpty) {
+              categoryPreviewImages[catName] = urls;
+            }
+          }
+        } catch (_) {}
+      }));
+      notifyListeners();
+    }
+
+    _loadingCategoryPreviews = false;
+  }
+
+  Future<void> refreshProducts({String? category}) async {
+    final nextCategory = category ?? selectedCategory;
+    selectedCategory = nextCategory;
     _page = 1;
     hasMore = true;
     errorMessage = null;
-    notifyListeners();
+
+    // عرض فوري من الكاش دون أي تعليق عند التنقل بين الأقسام
+    final cached = _categoryCache[nextCategory];
+    if (cached != null && cached.isNotEmpty) {
+      products = List<Product>.from(cached);
+      isLoadingCategory = false;
+      notifyListeners();
+    } else {
+      isLoadingCategory = true;
+      notifyListeners();
+    }
 
     try {
       final fetched = await api.fetchProducts(
         page: 1,
         limit: 24,
-        category: selectedCategory,
+        category: nextCategory,
       );
+      if (selectedCategory != nextCategory) return;
       products = fetched;
+      _categoryCache[nextCategory] = List<Product>.from(fetched);
       for (final p in fetched) {
         if (p.sizes.isNotEmpty) _fullProductCache[p.id] = p;
+        if (p.category.isNotEmpty && p.image.isNotEmpty) {
+          final imgs = categoryPreviewImages.putIfAbsent(p.category, () => []);
+          if (imgs.length < 3 && !imgs.contains(p.image)) {
+            imgs.add(p.image);
+          }
+        }
       }
       hasMore = fetched.length >= 24;
     } catch (e) {
-      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      if (products.isEmpty) {
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
     }
+    isLoadingCategory = false;
     notifyListeners();
   }
 

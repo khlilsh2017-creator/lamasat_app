@@ -3,6 +3,10 @@ class AppConfig {
   static const String storeSubtitle = 'ابن المختار للأدوات المنزلية سابقاً';
   static const String storeWebUrl = 'https://ibnalmukhtar.com';
   static const String workerUrl = 'https://go.ibnalmukhtar.com';
+  static const String shareBaseUrl = 'https://wa.ibnalmukhtar.com';
+
+  static String productShareUrl(int productId) =>
+      '$shareBaseUrl/share?id=$productId';
   static const String storeId = 'main';
   static const String whatsappPhone = '967773266534';
 

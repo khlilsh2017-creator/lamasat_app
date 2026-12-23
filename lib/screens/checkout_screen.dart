@@ -72,7 +72,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       final itemsSummary = state.cart
           .map((i) =>
-              '- ${i.name}${i.sizeName.isNotEmpty ? " (${i.sizeName})" : ""} × ${i.qty}')
+              '- ${i.name}${i.sizeName.isNotEmpty ? " (${i.sizeName})" : ""} × ${i.qty}\n  ${AppConfig.productShareUrl(i.id)}')
           .join('\n');
       final formattedTotal = state.formatPrice(total);
 

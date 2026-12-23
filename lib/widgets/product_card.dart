@@ -79,38 +79,35 @@ class _ProductCardState extends State<ProductCard> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Hero(
-                    tag: 'product_${product.id}',
-                    child: Container(
-                      color: isDark
-                          ? const Color(0xFF0E1A30)
-                          : const Color(0xFFF8FAFC),
-                      child: product.image.isNotEmpty
-                          ? Image.network(
-                              product.image,
-                              fit: BoxFit.cover,
-                              loadingBuilder: (_, child, progress) {
-                                if (progress == null) return child;
-                                return Center(
-                                  child: Icon(
-                                    Icons.image_outlined,
-                                    size: 30,
-                                    color: LamasatColors.blue.withOpacity(0.25),
-                                  ),
-                                );
-                              },
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.image_not_supported_outlined,
-                                size: 34,
-                                color: LamasatColors.mutedLight,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.shopping_bag_outlined,
+                  Container(
+                    color: isDark
+                        ? const Color(0xFF0E1A30)
+                        : const Color(0xFFF8FAFC),
+                    child: product.image.isNotEmpty
+                        ? Image.network(
+                            product.image,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (_, child, progress) {
+                              if (progress == null) return child;
+                              return Center(
+                                child: Icon(
+                                  Icons.image_outlined,
+                                  size: 30,
+                                  color: LamasatColors.blue.withOpacity(0.25),
+                                ),
+                              );
+                            },
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.image_not_supported_outlined,
                               size: 34,
                               color: LamasatColors.mutedLight,
                             ),
-                    ),
+                          )
+                        : const Icon(
+                            Icons.shopping_bag_outlined,
+                            size: 34,
+                            color: LamasatColors.mutedLight,
+                          ),
                   ),
                   if (product.hasDiscount)
                     Positioned(

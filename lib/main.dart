@@ -9,8 +9,6 @@ import 'theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // تفعيل إشعارات Firebase في الخلفية دون تعطيل إقلاع التطبيق
-  NotificationService.initialize();
   runApp(const LamasatApp());
 }
 

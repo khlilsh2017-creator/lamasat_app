@@ -5,7 +5,9 @@ import '../theme/app_theme.dart';
 import '../widgets/product_card.dart';
 
 class WishlistScreen extends StatelessWidget {
-  const WishlistScreen({super.key});
+  final VoidCallback? onShopNow;
+
+  const WishlistScreen({super.key, this.onShopNow});
 
   @override
   Widget build(BuildContext context) {
@@ -15,20 +17,37 @@ class WishlistScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('قائمة المفضلة')),
       body: items.isEmpty
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.favorite_border_rounded,
-                      size: 68, color: LamasatColors.orange),
-                  SizedBox(height: 12),
-                  Text('قائمة المفضلة فارغة حالياً',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  SizedBox(height: 4),
-                  Text('اضغط على القلب في أي منتج لحفظه هنا',
-                      style: TextStyle(color: LamasatColors.mutedLight)),
-                ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.favorite_border_rounded,
+                        size: 72, color: LamasatColors.orange),
+                    const SizedBox(height: 12),
+                    const Text('قائمة المفضلة فارغة حالياً',
+                        style: TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    const Text('اضغط على القلب في أي منتج لحفظه هنا',
+                        style: TextStyle(color: LamasatColors.mutedLight)),
+                    if (onShopNow != null) ...[
+                      const SizedBox(height: 20),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: LamasatColors.orange,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 28, vertical: 13),
+                        ),
+                        onPressed: onShopNow,
+                        icon: const Icon(Icons.shopping_bag_rounded),
+                        label: const Text('تسوق الآن'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             )
           : GridView.builder(
