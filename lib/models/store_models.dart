@@ -69,17 +69,21 @@ extension StoreCurrencyX on StoreCurrency {
     }
   }
 
-  String format(double baseYer) {
+  /// يعيد الرقم فقط بصيغة LTR نظيفة (مثلاً 1,500 أو 12,900)
+  String formatNumberOnly(double baseYer) {
     final amount = convertFromBase(baseYer);
     if (this == StoreCurrency.usd) {
-      return '\u2066${amount.toStringAsFixed(2)}\u2069 \$';
+      return amount.toStringAsFixed(2);
     }
-    final intVal = amount.round();
-    final formatted = _formatIntWithCommas(intVal);
-    return '\u2066$formatted\u2069 $shortLabel';
+    return formatIntWithCommas(amount.round());
   }
 
-  static String _formatIntWithCommas(int value) {
+  /// للاستخدام داخل الرسائل النصية (واتساب وغيرها)
+  String format(double baseYer) {
+    return '${formatNumberOnly(baseYer)} $shortLabel';
+  }
+
+  static String formatIntWithCommas(int value) {
     final negative = value < 0;
     final digits = value.abs().toString();
     final buf = StringBuffer();
@@ -175,6 +179,8 @@ class Product {
       } catch (_) {}
     }
 
+    final parsedImages = _parseImages(json['image']);
+
     return Product(
       id: _toInt(json['id']),
       name: (json['name'] ?? '').toString(),
@@ -184,10 +190,8 @@ class Product {
           : null,
       description: (json['description'] ?? '').toString(),
       category: (json['category'] ?? '').toString(),
-      image: _parseImages(json['image']).isNotEmpty
-          ? _parseImages(json['image']).first
-          : '',
-      images: _parseImages(json['image']),
+      image: parsedImages.isNotEmpty ? parsedImages.first : '',
+      images: parsedImages,
       sizes: parsedSizes,
       hidden: json['hidden'] == true || json['hidden'] == 1,
       outOfStock: json['out_of_stock'] == true || json['out_of_stock'] == 1,
@@ -417,6 +421,27 @@ class StoreOrder {
     this.items = const [],
   });
 
+  String get statusArabic {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'قيد المراجعة';
+      case 'confirmed':
+      case 'processing':
+        return 'قيد التجهيز';
+      case 'shipped':
+      case 'delivering':
+        return 'في الطريق إليك';
+      case 'delivered':
+      case 'completed':
+        return 'تم التسليم';
+      case 'cancelled':
+      case 'canceled':
+        return 'ملغي';
+      default:
+        return status;
+    }
+  }
+
   factory StoreOrder.fromJson(Map<String, dynamic> json) {
     final parsedItems = <Map<String, dynamic>>[];
     final rawItems = json['items'];
@@ -501,7 +526,10 @@ List<String> _parseImages(dynamic raw) {
         }
       } catch (_) {}
     }
-    s = s.replaceAll('pub-773ed84f528a4bdabc0f736bdcf4a6af.r2.dev', 'cdn.ibnalmukhtar.com');
+    s = s.replaceAll(
+      'pub-773ed84f528a4bdabc0f736bdcf4a6af.r2.dev',
+      'cdn.ibnalmukhtar.com',
+    );
     if (!s.startsWith('http')) {
       s = 'https://cdn.ibnalmukhtar.com/$s';
     }

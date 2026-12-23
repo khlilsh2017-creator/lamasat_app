@@ -20,7 +20,7 @@ class WishlistScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.favorite_border_rounded,
-                      size: 68, color: LamasatColors.gold),
+                      size: 68, color: LamasatColors.orange),
                   SizedBox(height: 12),
                   Text('قائمة المفضلة فارغة حالياً',
                       style:

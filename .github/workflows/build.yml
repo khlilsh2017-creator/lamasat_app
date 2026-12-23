@@ -73,7 +73,7 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Brand as Lamasat (Android + Web + Adaptive Icons)
+      - name: Brand as Lamasat (Android + Web + White-Backed Icons)
         run: |
           sed -i 's/android:label=".*"/android:label="لمسات منزلية"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon' android/app/src/main/AndroidManifest.xml || sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"|' android/app/src/main/AndroidManifest.xml
@@ -82,8 +82,8 @@ jobs:
           sed -i 's|<title>.*</title>|<title>لمسات منزلية</title>|' web/index.html
           sed -i 's/"name": ".*"/"name": "لمسات منزلية"/' web/manifest.json
           sed -i 's/"short_name": ".*"/"short_name": "لمسات"/' web/manifest.json
-          sed -i 's/"theme_color": ".*"/"theme_color": "#0D1B3E"/' web/manifest.json
-          sed -i 's/"background_color": ".*"/"background_color": "#0D1B3E"/' web/manifest.json
+          sed -i 's/"theme_color": ".*"/"theme_color": "#104080"/' web/manifest.json
+          sed -i 's/"background_color": ".*"/"background_color": "#FFFFFF"/' web/manifest.json
           sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="لمسات منزلية"/' web/index.html
           sed -i 's|</head>|<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
 
@@ -108,7 +108,7 @@ jobs:
             cat << 'XMLEOF' > android/app/src/main/res/values/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#0D1B3E</color>
+              <color name="ic_launcher_background">#FFFFFF</color>
           </resources>
           XMLEOF
 
@@ -125,7 +125,7 @@ jobs:
             cp -f assets/icons/Icon-512.png web/icons/Icon-512.png
             cp -f assets/icons/Icon-192.png web/icons/Icon-maskable-192.png
             cp -f assets/icons/Icon-512.png web/icons/Icon-maskable-512.png
-            echo "Applied Lamasat icons successfully!"
+            echo "Applied Lamasat white-backed icons successfully!"
           fi
 
       - name: Find Dart errors

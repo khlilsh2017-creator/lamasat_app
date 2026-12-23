@@ -9,14 +9,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('StoreCurrency conversion', () {
-    test('converts YER base price to SAR, USD, and YER_NEW accurately', () {
-      expect(StoreCurrency.yer.convertFromBase(1400), 1400);
+  group('StoreCurrency conversion & LTR number formatting', () {
+    test('formats 4 and 5 digit numbers cleanly without reversal', () {
+      expect(StoreCurrency.yer.formatNumberOnly(1500), '1,500');
+      expect(StoreCurrency.yer.formatNumberOnly(12900), '12,900');
+      expect(StoreCurrency.yer.formatNumberOnly(1250000), '1,250,000');
       expect(StoreCurrency.yerNew.convertFromBase(1400), 4200);
       expect(StoreCurrency.sar.convertFromBase(1400), 10);
       expect(StoreCurrency.usd.convertFromBase(535), 1.0);
-      expect(StoreCurrency.yer.format(1500), '\u20661,500\u2069 ر.ي');
-      expect(StoreCurrency.yer.format(12900), '\u206612,900\u2069 ر.ي');
     });
 
     test('parses product image list from Cloudflare Worker', () {
@@ -24,7 +24,10 @@ void main() {
         'id': 99,
         'name': 'طقم قدور',
         'price': 12900,
-        'image': ['https://cdn.ibnalmukhtar.com/a.webp', 'https://cdn.ibnalmukhtar.com/b.webp'],
+        'image': [
+          'https://cdn.ibnalmukhtar.com/a.webp',
+          'https://cdn.ibnalmukhtar.com/b.webp',
+        ],
       });
       expect(p.image, 'https://cdn.ibnalmukhtar.com/a.webp');
       expect(p.images.length, 2);
@@ -52,8 +55,8 @@ void main() {
       ];
       expect(state.applyDiscountCode('save10'), isTrue);
       expect(state.totalDiscount, 2000);
-      expect(state.calculateGrandTotal(insideSanaa: true), 19000);
-      expect(state.calculateGrandTotal(insideSanaa: false), 20500);
+      expect(state.calculateGrandTotal(insideSanaaOverride: true), 19000);
+      expect(state.calculateGrandTotal(insideSanaaOverride: false), 20500);
     });
   });
 }

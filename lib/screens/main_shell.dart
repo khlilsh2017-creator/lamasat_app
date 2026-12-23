@@ -47,14 +47,11 @@ class _MainShellState extends State<MainShell> {
           margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
-            color: isDark ? LamasatColors.navyDark : LamasatColors.navy,
+            color: isDark ? LamasatColors.cardDark : LamasatColors.blue,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: LamasatColors.gold.withOpacity(0.45),
-            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.28),
+                color: LamasatColors.blueDark.withOpacity(0.32),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -68,7 +65,7 @@ class _MainShellState extends State<MainShell> {
               Widget iconWidget = Icon(
                 item.icon,
                 size: 22,
-                color: active ? LamasatColors.navyDark : Colors.white70,
+                color: Colors.white.withOpacity(active ? 1.0 : 0.72),
               );
               if (i == 2 && cartCount > 0) {
                 iconWidget = Badge(
@@ -87,7 +84,7 @@ class _MainShellState extends State<MainShell> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    gradient: active ? LamasatFX.goldAccent : null,
+                    gradient: active ? LamasatFX.orangeAccent : null,
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(
@@ -99,7 +96,7 @@ class _MainShellState extends State<MainShell> {
                         Text(
                           item.label,
                           style: const TextStyle(
-                            color: LamasatColors.navyDark,
+                            color: Colors.white,
                             fontWeight: FontWeight.w900,
                             fontSize: 12,
                           ),

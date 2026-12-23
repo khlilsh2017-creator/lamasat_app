@@ -27,7 +27,7 @@ class CategoriesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('أقسام لمسات منزلية')),
       body: state.categories.isEmpty
           ? const Center(
-              child: CircularProgressIndicator(color: LamasatColors.gold),
+              child: CircularProgressIndicator(color: LamasatColors.orange),
             )
           : GridView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -52,7 +52,9 @@ class CategoriesScreen extends StatelessWidget {
                       color: isDark ? LamasatColors.cardDark : Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: LamasatColors.gold.withOpacity(0.28),
+                        color: isDark
+                            ? LamasatColors.borderDark
+                            : LamasatColors.borderLight,
                       ),
                       boxShadow: LamasatFX.softShadow(isDark),
                     ),
@@ -62,17 +64,13 @@ class CategoriesScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            gradient: LamasatFX.navyHeader,
+                            color: LamasatColors.blue.withOpacity(0.1),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: LamasatColors.gold,
-                              width: 1.5,
-                            ),
                           ),
                           child: Icon(
                             _iconForCategory(cat.name),
-                            color: LamasatColors.goldLight,
-                            size: 24,
+                            color: LamasatColors.orange,
+                            size: 26,
                           ),
                         ),
                         const SizedBox(height: 10),

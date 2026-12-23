@@ -4,6 +4,7 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../screens/product_detail_screen.dart';
+import 'price_text.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -21,7 +22,7 @@ class ProductCard extends StatelessWidget {
         color: isDark ? LamasatColors.cardDark : LamasatColors.cardLight,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: LamasatColors.gold.withOpacity(isDark ? 0.2 : 0.25),
+          color: isDark ? LamasatColors.borderDark : LamasatColors.borderLight,
         ),
         boxShadow: LamasatFX.softShadow(isDark),
       ),
@@ -45,8 +46,8 @@ class ProductCard extends StatelessWidget {
                     tag: 'product_${product.id}',
                     child: Container(
                       color: isDark
-                          ? const Color(0xFF0C152B)
-                          : const Color(0xFFF7F8FC),
+                          ? const Color(0xFF0E1A30)
+                          : const Color(0xFFF8FAFC),
                       child: product.image.isNotEmpty
                           ? Image.network(
                               product.image,
@@ -56,20 +57,20 @@ class ProductCard extends StatelessWidget {
                                 return Center(
                                   child: Icon(
                                     Icons.image_outlined,
-                                    size: 32,
-                                    color: LamasatColors.gold.withOpacity(0.4),
+                                    size: 30,
+                                    color: LamasatColors.blue.withOpacity(0.25),
                                   ),
                                 );
                               },
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.image_not_supported_outlined,
-                                size: 36,
+                                size: 34,
                                 color: LamasatColors.mutedLight,
                               ),
                             )
                           : const Icon(
                               Icons.shopping_bag_outlined,
-                              size: 36,
+                              size: 34,
                               color: LamasatColors.mutedLight,
                             ),
                     ),
@@ -82,16 +83,8 @@ class ProductCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFE11D48), Color(0xFFBE123C)],
-                          ),
+                          color: LamasatColors.danger,
                           borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 6,
-                            ),
-                          ],
                         ),
                         child: Text(
                           'وفر ${product.discountPercent}%',
@@ -112,12 +105,12 @@ class ProductCard extends StatelessWidget {
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? LamasatColors.navyDark.withOpacity(0.85)
+                              ? LamasatColors.bgDark.withOpacity(0.85)
                               : Colors.white.withOpacity(0.92),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.12),
+                              color: Colors.black.withOpacity(0.1),
                               blurRadius: 6,
                             ),
                           ],
@@ -140,16 +133,13 @@ class ProductCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: LamasatColors.navy.withOpacity(0.86),
+                          color: LamasatColors.blue.withOpacity(0.9),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: LamasatColors.gold.withOpacity(0.5),
-                          ),
                         ),
                         child: Text(
                           '${product.sizes.length} خيارات',
                           style: const TextStyle(
-                            color: LamasatColors.goldLight,
+                            color: Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                           ),
@@ -158,15 +148,14 @@ class ProductCard extends StatelessWidget {
                     ),
                   if (product.outOfStock)
                     Container(
-                      color: Colors.black.withOpacity(0.52),
+                      color: Colors.black.withOpacity(0.5),
                       alignment: Alignment.center,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: LamasatColors.navyDark.withOpacity(0.9),
+                          color: LamasatColors.blueDark.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: LamasatColors.gold),
                         ),
                         child: const Text(
                           'نفد من المخزون',
@@ -207,19 +196,21 @@ class ProductCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              state.formatPrice(product.price),
+                            PriceText(
+                              baseYer: product.price,
+                              currency: state.currency,
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
                                 color: isDark
-                                    ? LamasatColors.goldLight
-                                    : LamasatColors.navy,
+                                    ? LamasatColors.orangeLight
+                                    : LamasatColors.blue,
                               ),
                             ),
                             if (product.hasDiscount)
-                              Text(
-                                state.formatPrice(product.originalPrice!),
+                              PriceText(
+                                baseYer: product.originalPrice!,
+                                currency: state.currency,
                                 style: const TextStyle(
                                   fontSize: 10.8,
                                   color: LamasatColors.mutedLight,
@@ -231,7 +222,7 @@ class ProductCard extends StatelessWidget {
                       ),
                       if (!product.outOfStock)
                         InkWell(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(11),
                           onTap: () {
                             if (product.sizes.isNotEmpty) {
                               Navigator.of(context).push(
@@ -245,7 +236,7 @@ class ProductCard extends StatelessWidget {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   behavior: SnackBarBehavior.floating,
-                                  backgroundColor: LamasatColors.navy,
+                                  backgroundColor: LamasatColors.blue,
                                   content: Text(
                                     'تمت إضافة "${product.name}" إلى السلة',
                                     style: const TextStyle(color: Colors.white),
@@ -258,14 +249,14 @@ class ProductCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              gradient: LamasatFX.goldAccent,
+                              gradient: LamasatFX.orangeAccent,
                               borderRadius: BorderRadius.circular(11),
-                              boxShadow: LamasatFX.goldGlow(),
+                              boxShadow: LamasatFX.orangeGlow(),
                             ),
                             child: const Icon(
                               Icons.add_shopping_cart_rounded,
                               size: 17,
-                              color: LamasatColors.navyDark,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -287,7 +278,7 @@ class SkeletonProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? const Color(0xFF1A294B) : const Color(0xFFE6EAF2);
+    final base = isDark ? const Color(0xFF1C2C4F) : const Color(0xFFE6ECF5);
 
     return Container(
       decoration: BoxDecoration(

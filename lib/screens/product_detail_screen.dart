@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/price_text.dart';
 import '../widgets/product_card.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   ProductSize? _selectedSize;
   int _qty = 1;
+  int _currentImage = 0;
   List<Product> _similar = [];
 
   @override
@@ -62,14 +64,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final state = context.watch<StoreState>();
     final wished = state.isWishlisted(widget.product.id);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final imgs = widget.product.images;
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 330,
+            expandedHeight: 340,
             pinned: true,
-            backgroundColor: LamasatColors.navy,
+            backgroundColor: LamasatColors.blue,
             actions: [
               IconButton(
                 icon: Icon(
@@ -80,33 +83,62 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                color: isDark ? const Color(0xFF0C152B) : Colors.white,
-                child: widget.product.images.isEmpty
-                    ? const Icon(Icons.shopping_bag_outlined, size: 64)
-                    : PageView.builder(
-                        itemCount: widget.product.images.length,
-                        itemBuilder: (_, idx) {
-                          final imgUrl = widget.product.images[idx];
-                          final viewer = InteractiveViewer(
-                            maxScale: 3.0,
-                            child: Image.network(
-                              imgUrl,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.image_not_supported_outlined,
-                                size: 64,
-                              ),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Container(
+                    color: isDark ? const Color(0xFF0E1A30) : Colors.white,
+                    child: imgs.isEmpty
+                        ? const Icon(Icons.shopping_bag_outlined, size: 64)
+                        : PageView.builder(
+                            itemCount: imgs.length,
+                            onPageChanged: (i) =>
+                                setState(() => _currentImage = i),
+                            itemBuilder: (_, idx) {
+                              final viewer = InteractiveViewer(
+                                maxScale: 3.0,
+                                child: Image.network(
+                                  imgs[idx],
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.image_not_supported_outlined,
+                                    size: 64,
+                                  ),
+                                ),
+                              );
+                              return idx == 0
+                                  ? Hero(
+                                      tag: 'product_${widget.product.id}',
+                                      child: viewer,
+                                    )
+                                  : viewer;
+                            },
+                          ),
+                  ),
+                  if (imgs.length > 1)
+                    Positioned(
+                      bottom: 12,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          imgs.length,
+                          (i) => Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: _currentImage == i ? 20 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: _currentImage == i
+                                  ? LamasatColors.orange
+                                  : LamasatColors.blue.withOpacity(0.35),
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                          );
-                          return idx == 0
-                              ? Hero(
-                                  tag: 'product_${widget.product.id}',
-                                  child: viewer,
-                                )
-                              : viewer;
-                        },
+                          ),
+                        ),
                       ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -123,18 +155,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 5),
                           decoration: BoxDecoration(
-                            color: LamasatColors.gold.withOpacity(0.16),
+                            color: LamasatColors.orange.withOpacity(0.14),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: LamasatColors.gold.withOpacity(0.5),
-                            ),
                           ),
                           child: Text(
                             widget.product.category,
-                            style: TextStyle(
-                              color: isDark
-                                  ? LamasatColors.goldLight
-                                  : LamasatColors.navy,
+                            style: const TextStyle(
+                              color: LamasatColors.orange,
                               fontWeight: FontWeight.w800,
                               fontSize: 12,
                             ),
@@ -173,11 +200,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      gradient: LamasatFX.navyHeader,
+                      gradient: LamasatFX.blueHeader,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: LamasatColors.gold.withOpacity(0.45),
-                      ),
                     ),
                     child: Row(
                       children: [
@@ -189,23 +213,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               style: TextStyle(
                                   color: Colors.white70, fontSize: 11.5),
                             ),
-                            Text(
-                              state.formatPrice(_effectivePrice),
+                            PriceText(
+                              baseYer: _effectivePrice,
+                              currency: state.currency,
                               style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w900,
-                                color: LamasatColors.goldLight,
+                                color: LamasatColors.orangeLight,
                               ),
                             ),
                           ],
                         ),
                         if (widget.product.hasDiscount) ...[
                           const SizedBox(width: 14),
-                          Text(
-                            state.formatPrice(widget.product.originalPrice!),
+                          PriceText(
+                            baseYer: widget.product.originalPrice!,
+                            currency: state.currency,
                             style: const TextStyle(
                               fontSize: 14,
-                              color: Colors.white54,
+                              color: Colors.white60,
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -216,8 +242,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: widget.product.outOfStock
-                                ? LamasatColors.danger.withOpacity(0.25)
-                                : LamasatColors.success.withOpacity(0.22),
+                                ? LamasatColors.danger.withOpacity(0.28)
+                                : LamasatColors.success.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -248,11 +274,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       children: widget.product.sizes.map((s) {
                         final selected = _selectedSize?.name == s.name;
                         return ChoiceChip(
-                          label: Text(
-                            s.price > 0
-                                ? '${s.name} • ${state.formatPrice(s.price)}'
-                                : s.name,
-                          ),
+                          label: s.price > 0
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('${s.name} • '),
+                                    PriceText(
+                                      baseYer: s.price,
+                                      currency: state.currency,
+                                      style: TextStyle(
+                                        color: selected ? Colors.white : null,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(s.name),
                           selected: selected,
                           onSelected: (_) => setState(() => _selectedSize = s),
                         );
@@ -272,7 +310,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: LamasatColors.gold.withOpacity(0.4),
+                            color: isDark
+                                ? LamasatColors.borderDark
+                                : LamasatColors.borderLight,
                           ),
                         ),
                         child: Row(
@@ -354,7 +394,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           decoration: BoxDecoration(
             color: isDark ? LamasatColors.cardDark : Colors.white,
             border: Border(
-              top: BorderSide(color: LamasatColors.gold.withOpacity(0.3)),
+              top: BorderSide(
+                color: isDark
+                    ? LamasatColors.borderDark
+                    : LamasatColors.borderLight,
+              ),
             ),
             boxShadow: LamasatFX.softShadow(isDark),
           ),
@@ -364,8 +408,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 flex: 3,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: LamasatColors.navy,
-                    foregroundColor: LamasatColors.goldLight,
+                    backgroundColor: LamasatColors.blue,
+                    foregroundColor: Colors.white,
                   ),
                   onPressed: widget.product.outOfStock
                       ? null
@@ -378,19 +422,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               behavior: SnackBarBehavior.floating,
-                              backgroundColor: LamasatColors.navy,
+                              backgroundColor: LamasatColors.blue,
                               content: Text('تمت إضافة المنتج إلى السلة بنجاح'),
                             ),
                           );
                         },
                   icon: const Icon(Icons.add_shopping_cart_rounded),
-                  label: Text(
-                    widget.product.outOfStock
-                        ? 'نفد من المخزون'
-                        : 'أضف للسلة • ${state.formatPrice(_effectivePrice * _qty)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: widget.product.outOfStock
+                      ? const Text('نفد من المخزون')
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('أضف • '),
+                            PriceText(
+                              baseYer: _effectivePrice * _qty,
+                              currency: state.currency,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ),
               const SizedBox(width: 10),

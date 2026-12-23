@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: LamasatColors.gold.withOpacity(0.5),
+                    color: LamasatColors.orange.withOpacity(0.5),
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -77,13 +77,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
                     color: selected
-                        ? LamasatColors.gold.withOpacity(0.14)
+                        ? LamasatColors.orange.withOpacity(0.12)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: selected
-                          ? LamasatColors.gold
-                          : LamasatColors.gold.withOpacity(0.2),
+                          ? LamasatColors.orange
+                          : LamasatColors.borderLight,
                     ),
                   ),
                   child: ListTile(
@@ -93,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     trailing: selected
                         ? const Icon(Icons.check_circle,
-                            color: LamasatColors.gold)
+                            color: LamasatColors.orange)
                         : Text(c.shortLabel,
                             style: const TextStyle(fontWeight: FontWeight.bold)),
                     onTap: () {
@@ -130,27 +130,27 @@ class _HomeScreenState extends State<HomeScreen> {
         subtitle: 'أحدث الأجهزة الكهربائية والأدوات المنزلية بأفضل الأسعار في اليمن',
         badge: 'توصيل سريع لصنعاء والمحافظات',
         icon: Icons.auto_awesome_rounded,
-        colors: [const Color(0xFF0D1B3E), const Color(0xFF1F3A7A)],
+        colors: [LamasatColors.blueLight, LamasatColors.blueDark],
       ),
       (
-        title: 'خصومات تلقائية عند زيادة سلتك',
-        subtitle: 'كلما زادت مشترياتك حصلت على خصم فوري إضافي ونقاط ولاء',
-        badge: 'عروض حصرية في التطبيق',
-        icon: Icons.local_offer_rounded,
-        colors: [const Color(0xFF1B2B4B), const Color(0xFF59431A)],
+        title: 'خصومات تلقائية ونقاط ولاء 10%',
+        subtitle: 'اجمع نقاطاً مع كل طلب أو دعوة صديق واستردها نقداً أو كمشتريات',
+        badge: 'نظام المكافآت الفوري',
+        icon: Icons.workspace_premium_rounded,
+        colors: [LamasatColors.orange, const Color(0xFFC25E00)],
       ),
       (
         title: 'اطلب بضغطة زر عبر واتساب',
-        subtitle: 'خدمة عملاء فورية وتأكيد سريع لطلبك مع خيارات دفع مرنة',
+        subtitle: 'تأكيد فوري وخدمة عملاء سريعة مع خيارات دفع مرنة',
         badge: 'دفع عند الاستلام أو حوالة',
         icon: Icons.support_agent_rounded,
-        colors: [const Color(0xFF064E3B), const Color(0xFF0D1B3E)],
+        colors: [const Color(0xFF0E7490), LamasatColors.blueDark],
       ),
     ];
 
     return Scaffold(
       body: RefreshIndicator(
-        color: LamasatColors.gold,
+        color: LamasatColors.orange,
         onRefresh: () => state.refreshProducts(),
         child: CustomScrollView(
           controller: _scrollController,
@@ -164,99 +164,99 @@ class _HomeScreenState extends State<HomeScreen> {
                       16,
                       MediaQuery.of(context).padding.top + 12,
                       16,
-                      40,
+                      42,
                     ),
                     decoration: const BoxDecoration(
-                      gradient: LamasatFX.navyHeader,
+                      gradient: LamasatFX.blueHeader,
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.circular(28),
                       ),
                     ),
-                    child: Column(
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LamasatFX.goldAccent,
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 8,
                               ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'app_icon.png',
-                                  width: 40,
-                                  height: 40,
-                                  fit: BoxFit.cover,
+                            ],
+                          ),
+                          child: Image.asset(
+                            'app_icon.png',
+                            width: 38,
+                            height: 38,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppConfig.storeName,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppConfig.storeName,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  Text(
-                                    AppConfig.storeSubtitle,
-                                    style: TextStyle(
-                                      color: LamasatColors.goldLight,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                AppConfig.storeSubtitle,
+                                style: TextStyle(
+                                  color: LamasatColors.orangeLight,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            IconButton(
-                              onPressed: () => state.toggleDarkMode(),
-                              tooltip: 'تبديل المظهر',
-                              icon: Icon(
-                                state.isDarkMode
-                                    ? Icons.light_mode_rounded
-                                    : Icons.dark_mode_rounded,
-                                color: LamasatColors.goldLight,
-                              ),
-                            ),
-                            InkWell(
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => state.toggleDarkMode(),
+                          tooltip: 'تبديل المظهر',
+                          icon: Icon(
+                            state.isDarkMode
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => _showCurrencyPicker(context, state),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 6),
+                            decoration: BoxDecoration(
+                              gradient: LamasatFX.orangeAccent,
                               borderRadius: BorderRadius.circular(20),
-                              onTap: () => _showCurrencyPicker(context, state),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 11, vertical: 6),
-                                decoration: BoxDecoration(
-                                  gradient: LamasatFX.goldAccent,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      state.currency.shortLabel,
-                                      style: const TextStyle(
-                                        color: LamasatColors.navyDark,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 16,
-                                      color: LamasatColors.navyDark,
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  state.currency.shortLabel,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -267,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     bottom: -24,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
                         boxShadow: LamasatFX.softShadow(isDark),
                       ),
                       child: TextField(
@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           hintText: 'ابحث عن أدوات منزلية، أجهزة كهربائية...',
                           prefixIcon: const Icon(
                             Icons.search_rounded,
-                            color: LamasatColors.gold,
+                            color: LamasatColors.orange,
                           ),
                           suffixIcon: state.searchQuery.isNotEmpty
                               ? IconButton(
@@ -309,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   children: [
                     SizedBox(
-                      height: 148,
+                      height: 146,
                       child: PageView.builder(
                         controller: _bannerController,
                         itemCount: banners.length,
@@ -326,9 +326,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 colors: b.colors,
                               ),
                               borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: LamasatColors.gold.withOpacity(0.45),
-                              ),
                               boxShadow: LamasatFX.softShadow(isDark),
                             ),
                             child: Row(
@@ -343,15 +340,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 9, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: LamasatColors.gold
-                                              .withOpacity(0.22),
+                                          color: Colors.white.withOpacity(0.2),
                                           borderRadius:
                                               BorderRadius.circular(20),
                                         ),
                                         child: Text(
                                           b.badge,
                                           style: const TextStyle(
-                                            color: LamasatColors.goldLight,
+                                            color: Colors.white,
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -384,19 +380,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 const SizedBox(width: 10),
                                 Container(
-                                  width: 56,
-                                  height: 56,
+                                  width: 54,
+                                  height: 54,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.1),
+                                    color: Colors.white.withOpacity(0.16),
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color:
-                                          LamasatColors.gold.withOpacity(0.5),
-                                    ),
                                   ),
                                   child: Icon(
                                     b.icon,
-                                    color: LamasatColors.goldLight,
+                                    color: Colors.white,
                                     size: 28,
                                   ),
                                 ),
@@ -418,8 +410,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 7,
                           decoration: BoxDecoration(
                             color: _bannerIndex == i
-                                ? LamasatColors.gold
-                                : LamasatColors.gold.withOpacity(0.3),
+                                ? LamasatColors.orange
+                                : LamasatColors.blue.withOpacity(0.25),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
@@ -477,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               width: 4,
                               height: 20,
                               decoration: BoxDecoration(
-                                gradient: LamasatFX.goldAccent,
+                                color: LamasatColors.orange,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -492,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             const Icon(Icons.auto_awesome,
-                                size: 16, color: LamasatColors.gold),
+                                size: 16, color: LamasatColors.orange),
                           ],
                         ),
                       ),
@@ -523,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 4,
                       height: 20,
                       decoration: BoxDecoration(
-                        gradient: LamasatFX.goldAccent,
+                        color: LamasatColors.orange,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -569,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.wifi_off_rounded,
-                          size: 52, color: LamasatColors.gold),
+                          size: 52, color: LamasatColors.orange),
                       const SizedBox(height: 10),
                       Text(state.errorMessage!),
                       const SizedBox(height: 14),
@@ -610,7 +602,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: EdgeInsets.only(bottom: 90, top: 10),
                   child: Center(
-                    child: CircularProgressIndicator(color: LamasatColors.gold),
+                    child: CircularProgressIndicator(color: LamasatColors.orange),
                   ),
                 ),
               ),

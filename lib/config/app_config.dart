@@ -1,6 +1,7 @@
 class AppConfig {
   static const String storeName = 'لمسات منزلية';
   static const String storeSubtitle = 'ابن المختار للأدوات المنزلية سابقاً';
+  static const String storeWebUrl = 'https://ibnalmukhtar.com';
   static const String workerUrl = 'https://go.ibnalmukhtar.com';
   static const String storeId = 'main';
   static const String whatsappPhone = '967773266534';
@@ -11,4 +12,5 @@ class AppConfig {
 
   static const double shippingInsideSanaa = 1000.0;
   static const double shippingOutsideSanaa = 2500.0;
+  static const int minWithdrawPointsYer = 2000;
 }

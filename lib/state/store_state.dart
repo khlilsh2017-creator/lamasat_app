@@ -12,6 +12,7 @@ class StoreState extends ChangeNotifier {
       : api = apiService ?? StoreApiService();
 
   bool isDarkMode = false;
+  bool insideSanaa = true;
   StoreCurrency currency = StoreCurrency.yer;
   List<Product> products = [];
   List<Product> searchResults = [];
@@ -40,6 +41,9 @@ class StoreState extends ChangeNotifier {
 
   int get cartCount => cart.fold(0, (sum, item) => sum + item.qty);
   double get cartSubtotal => cart.fold(0.0, (sum, item) => sum + item.lineTotal);
+  double get shippingCost => insideSanaa
+      ? AppConfig.shippingInsideSanaa
+      : AppConfig.shippingOutsideSanaa;
 
   GradualDiscount? get nextGradualTier {
     final sub = cartSubtotal;
@@ -78,8 +82,9 @@ class StoreState extends ChangeNotifier {
     return total > cartSubtotal ? cartSubtotal : total;
   }
 
-  double calculateGrandTotal({required bool insideSanaa}) {
-    final shipping = insideSanaa
+  double calculateGrandTotal({bool? insideSanaaOverride}) {
+    final useInside = insideSanaaOverride ?? insideSanaa;
+    final shipping = useInside
         ? AppConfig.shippingInsideSanaa
         : AppConfig.shippingOutsideSanaa;
     final net = cartSubtotal - totalDiscount;
@@ -87,6 +92,11 @@ class StoreState extends ChangeNotifier {
   }
 
   String formatPrice(double baseYer) => currency.format(baseYer);
+
+  void setShippingRegion(bool isInsideSanaa) {
+    insideSanaa = isInsideSanaa;
+    notifyListeners();
+  }
 
   Future<void> toggleDarkMode() async {
     isDarkMode = !isDarkMode;
