@@ -1,32 +1,21 @@
-import '../models/store_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/bidi_safe_text.dart';
 import '../widgets/price_text.dart';
 import 'checkout_screen.dart';
 
-class CartScreen extends StatefulWidget {
+class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
-
-  @override
-  State<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends State<CartScreen> {
-  final _discountCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _discountCtrl.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<StoreState>();
     final nextTier = state.nextGradualTier;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final expectedSavings = state.totalExpectedSavings;
 
     return Scaffold(
       appBar: AppBar(
@@ -65,7 +54,7 @@ class _CartScreenState extends State<CartScreen> {
                     children: [
                       if (nextTier != null)
                         Container(
-                          margin: const EdgeInsets.only(bottom: 14),
+                          margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             gradient: LamasatFX.blueHeader,
@@ -124,6 +113,45 @@ class _CartScreenState extends State<CartScreen> {
                             ],
                           ),
                         ),
+                      if (expectedSavings > 0)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: LamasatColors.success.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: LamasatColors.success.withOpacity(0.4),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.savings_rounded,
+                                  color: LamasatColors.success, size: 22),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text(
+                                  'التوفير المتوقع في هذا الطلب',
+                                  style: TextStyle(
+                                    color: LamasatColors.success,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ),
+                              PriceText(
+                                baseYer: expectedSavings,
+                                currency: state.currency,
+                                style: const TextStyle(
+                                  color: LamasatColors.success,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ...state.cart.map((item) => Dismissible(
                             key: ValueKey(item.uniqueKey),
                             direction: DismissDirection.endToStart,
@@ -149,13 +177,22 @@ class _CartScreenState extends State<CartScreen> {
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(12),
                                       child: item.image.isNotEmpty
-                                          ? Image.network(item.image,
-                                              width: 64,
-                                              height: 64,
-                                              fit: BoxFit.cover)
+                                          ? Image.network(
+                                              item.image,
+                                              width: 68,
+                                              height: 68,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const SizedBox(
+                                                width: 68,
+                                                height: 68,
+                                                child: Icon(Icons
+                                                    .image_not_supported_outlined),
+                                              ),
+                                            )
                                           : const SizedBox(
-                                              width: 64,
-                                              height: 64,
+                                              width: 68,
+                                              height: 68,
                                               child: Icon(
                                                   Icons.shopping_bag_outlined),
                                             ),
@@ -166,7 +203,7 @@ class _CartScreenState extends State<CartScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          BidiSafeText(
                                             item.name,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
@@ -175,25 +212,63 @@ class _CartScreenState extends State<CartScreen> {
                                               fontSize: 13.5,
                                             ),
                                           ),
-                                          if (item.sizeName.isNotEmpty)
-                                            Text(
-                                              'المقاس: ${item.sizeName}',
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                color: LamasatColors.mutedLight,
+                                          if (item.sizeName.isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: LamasatColors.orange
+                                                    .withOpacity(0.12),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: BidiSafeText(
+                                                item.sizeName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.2,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: LamasatColors.orange,
+                                                ),
                                               ),
                                             ),
+                                          ],
                                           const SizedBox(height: 4),
-                                          PriceText(
-                                            baseYer: item.lineTotal,
-                                            currency: state.currency,
-                                            style: TextStyle(
-                                              color: isDark
-                                                  ? LamasatColors.orangeLight
-                                                  : LamasatColors.blue,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 14,
-                                            ),
+                                          Wrap(
+                                            spacing: 8,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              PriceText(
+                                                baseYer: item.lineTotal,
+                                                currency: state.currency,
+                                                style: TextStyle(
+                                                  color: isDark
+                                                      ? LamasatColors
+                                                          .orangeLight
+                                                      : LamasatColors.blue,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                              if (item.hasDiscount)
+                                                PriceText(
+                                                  baseYer: item.originalPrice! *
+                                                      item.qty,
+                                                  currency: state.currency,
+                                                  style: const TextStyle(
+                                                    fontSize: 11.5,
+                                                    color: LamasatColors
+                                                        .mutedLight,
+                                                    decoration: TextDecoration
+                                                        .lineThrough,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -230,39 +305,6 @@ class _CartScreenState extends State<CartScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _discountCtrl,
-                                      decoration: const InputDecoration(
-                                        hintText: 'كود الخصم (إن وجد)',
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: LamasatColors.orange,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: () {
-                                      final ok = state.applyDiscountCode(
-                                          _discountCtrl.text);
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(ok
-                                              ? 'تم تطبيق كود الخصم بنجاح'
-                                              : 'كود الخصم غير صالح'),
-                                        ),
-                                      );
-                                    },
-                                    child: const Text('تطبيق'),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
                               const Text('منطقة التوصيل',
                                   style:
                                       TextStyle(fontWeight: FontWeight.w800)),
@@ -284,12 +326,19 @@ class _CartScreenState extends State<CartScreen> {
                                 baseYer: state.cartSubtotal,
                                 currency: state.currency,
                               ),
-                              if (state.totalDiscount > 0)
+                              if (state.gradualDiscountValue > 0)
                                 _CartPriceRow(
-                                  label: 'الخصم المطبق',
-                                  baseYer: state.totalDiscount,
+                                  label: 'خصم المشتريات التلقائي',
+                                  baseYer: state.gradualDiscountValue,
                                   currency: state.currency,
                                   prefix: '- ',
+                                  valueColor: LamasatColors.success,
+                                ),
+                              if (expectedSavings > 0)
+                                _CartPriceRow(
+                                  label: 'التوفير المتوقع من العروض',
+                                  baseYer: expectedSavings,
+                                  currency: state.currency,
                                   valueColor: LamasatColors.success,
                                 ),
                               _CartPriceRow(
