@@ -300,6 +300,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
+                  if (state.totalExpectedSavings > 0) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'التوفير المتوقع',
+                          style: TextStyle(
+                            color: LamasatColors.success,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        PriceText(
+                          baseYer: state.totalExpectedSavings,
+                          currency: state.currency,
+                          style: const TextStyle(
+                            color: LamasatColors.success,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

@@ -10,7 +10,7 @@ class AppConfig {
   static const double usdRate = 535.0;
   static const double yerNewMult = 3.0;
 
-  static const double shippingInsideSanaa = 1000.0;
-  static const double shippingOutsideSanaa = 2500.0;
+  static const double shippingInsideSanaa = 800.0;
+  static const double shippingOutsideSanaa = 1500.0;
   static const int minWithdrawPointsYer = 2000;
 }

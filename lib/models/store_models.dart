@@ -100,18 +100,60 @@ extension StoreCurrencyX on StoreCurrency {
 
 class ProductSize {
   final String name;
+  final String label;
   final double price;
+  final String image;
+  final String color;
+  final String type;
+  final bool outOfStock;
 
-  const ProductSize({required this.name, required this.price});
+  const ProductSize({
+    required this.name,
+    this.label = '',
+    required this.price,
+    this.image = '',
+    this.color = '',
+    this.type = '',
+    this.outOfStock = false,
+  });
+
+  String get displayName {
+    if (label.trim().isNotEmpty) return label.trim();
+    if (name.trim().isNotEmpty) return name.trim();
+    final parts = <String>[
+      if (type.trim().isNotEmpty) type.trim(),
+      if (color.trim().isNotEmpty) color.trim(),
+    ];
+    return parts.join(' - ');
+  }
+
+  bool get hasImage => image.trim().isNotEmpty;
 
   factory ProductSize.fromJson(Map<String, dynamic> json) {
+    final rawName =
+        (json['name'] ?? json['size'] ?? json['label'] ?? '').toString().trim();
+    final rawLabel =
+        (json['label'] ?? json['name'] ?? json['size'] ?? '').toString().trim();
     return ProductSize(
-      name: (json['name'] ?? json['size'] ?? '').toString(),
+      name: rawName,
+      label: rawLabel,
       price: _toDouble(json['price']),
+      image: _normalizeSingleImageUrl(json['image']),
+      color: (json['color'] ?? '').toString().trim(),
+      type: (json['type'] ?? '').toString().trim(),
+      outOfStock: json['out_of_stock'] == true || json['out_of_stock'] == 1,
     );
   }
 
-  Map<String, dynamic> toJson() => {'name': name, 'price': price};
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'label': label,
+        'price': price,
+        'image': image,
+        'color': color,
+        'type': type,
+        'out_of_stock': outOfStock,
+      };
 }
 
 class Product {
@@ -155,6 +197,25 @@ class Product {
     return (((originalPrice! - price) / originalPrice!) * 100).round();
   }
 
+  /// قائمة جميع الصور (صور المنتج الأساسية + صور المقاسات/الألوان دون تكرار)
+  List<String> get galleryImages {
+    final result = <String>[];
+    for (final url in images) {
+      if (url.isNotEmpty && !result.contains(url)) {
+        result.add(url);
+      }
+    }
+    if (result.isEmpty && image.isNotEmpty) {
+      result.add(image);
+    }
+    for (final s in sizes) {
+      if (s.image.isNotEmpty && !result.contains(s.image)) {
+        result.add(s.image);
+      }
+    }
+    return result;
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) {
     final rawSizes = json['sizes'];
     final parsedSizes = <ProductSize>[];
@@ -162,7 +223,7 @@ class Product {
       for (final item in rawSizes) {
         if (item is Map<String, dynamic>) {
           final size = ProductSize.fromJson(item);
-          if (size.name.isNotEmpty) parsedSizes.add(size);
+          if (size.displayName.isNotEmpty) parsedSizes.add(size);
         }
       }
     } else if (rawSizes is String && rawSizes.trim().startsWith('[')) {
@@ -172,7 +233,7 @@ class Product {
           for (final item in decoded) {
             if (item is Map<String, dynamic>) {
               final size = ProductSize.fromJson(item);
-              if (size.name.isNotEmpty) parsedSizes.add(size);
+              if (size.displayName.isNotEmpty) parsedSizes.add(size);
             }
           }
         }
@@ -283,6 +344,7 @@ class CartItem {
   final int id;
   final String name;
   final double price;
+  final double? originalPrice;
   final String image;
   final String sizeName;
   int qty;
@@ -291,21 +353,31 @@ class CartItem {
     required this.id,
     required this.name,
     required this.price,
+    this.originalPrice,
     required this.image,
     this.sizeName = '',
     this.qty = 1,
   });
 
-  String get uniqueKey => '${id}_$sizeName';
+  String get uniqueKey =>
+      image.isNotEmpty ? '${id}_${sizeName}_${image.hashCode}' : '${id}_$sizeName';
 
   double get lineTotal => price * qty;
+
+  bool get hasDiscount =>
+      originalPrice != null && originalPrice! > price && price > 0;
+
+  double get lineSavings => hasDiscount ? (originalPrice! - price) * qty : 0.0;
 
   factory CartItem.fromJson(Map<String, dynamic> json) {
     return CartItem(
       id: _toInt(json['id']),
       name: (json['name'] ?? '').toString(),
       price: _toDouble(json['price']),
-      image: (json['image'] ?? '').toString(),
+      originalPrice: json['originalPrice'] != null
+          ? _toDouble(json['originalPrice'])
+          : null,
+      image: _normalizeSingleImageUrl(json['image']),
       sizeName: (json['sizeName'] ?? '').toString(),
       qty: _toInt(json['qty'], fallback: 1),
     );
@@ -315,6 +387,7 @@ class CartItem {
         'id': id,
         'name': name,
         'price': price,
+        if (originalPrice != null) 'originalPrice': originalPrice,
         'image': image,
         'sizeName': sizeName,
         'qty': qty,
@@ -509,6 +582,24 @@ double _toDouble(dynamic value, {double fallback = 0.0}) {
   return fallback;
 }
 
+String _normalizeSingleImageUrl(dynamic raw) {
+  if (raw == null) return '';
+  var s = raw.toString().trim();
+  if (s.isEmpty) return '';
+  if (s.startsWith('[') && s.endsWith(']')) {
+    final list = _parseImages(s);
+    return list.isNotEmpty ? list.first : '';
+  }
+  s = s.replaceAll(
+    'pub-773ed84f528a4bdabc0f736bdcf4a6af.r2.dev',
+    'cdn.ibnalmukhtar.com',
+  );
+  if (!s.startsWith('http')) {
+    s = 'https://cdn.ibnalmukhtar.com/${s.startsWith('/') ? s.substring(1) : s}';
+  }
+  return s;
+}
+
 List<String> _parseImages(dynamic raw) {
   final urls = <String>[];
   void addClean(dynamic item) {
@@ -526,14 +617,10 @@ List<String> _parseImages(dynamic raw) {
         }
       } catch (_) {}
     }
-    s = s.replaceAll(
-      'pub-773ed84f528a4bdabc0f736bdcf4a6af.r2.dev',
-      'cdn.ibnalmukhtar.com',
-    );
-    if (!s.startsWith('http')) {
-      s = 'https://cdn.ibnalmukhtar.com/$s';
+    final normalized = _normalizeSingleImageUrl(s);
+    if (normalized.isNotEmpty) {
+      urls.add(normalized);
     }
-    urls.add(s);
   }
 
   if (raw is List) {

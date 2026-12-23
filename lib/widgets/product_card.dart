@@ -4,15 +4,52 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../screens/product_detail_screen.dart';
+import 'bidi_safe_text.dart';
 import 'price_text.dart';
+import 'variant_picker_sheet.dart';
 
-class ProductCard extends StatelessWidget {
+class ProductCard extends StatefulWidget {
   final Product product;
 
   const ProductCard({super.key, required this.product});
 
   @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> {
+  bool _loadingQuickAdd = false;
+
+  Future<void> _handleQuickAdd(StoreState state) async {
+    if (_loadingQuickAdd) return;
+    setState(() => _loadingQuickAdd = true);
+    try {
+      final fullProduct = await state.ensureFullProduct(widget.product);
+      if (!mounted) return;
+      if (fullProduct.sizes.isNotEmpty) {
+        await showVariantPickerSheet(context, fullProduct);
+      } else {
+        state.addToCart(fullProduct);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: LamasatColors.blue,
+            content: Text(
+              'تمت إضافة "${fullProduct.name}" إلى السلة',
+              style: const TextStyle(color: Colors.white),
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingQuickAdd = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     final state = context.watch<StoreState>();
     final wished = state.isWishlisted(product.id);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -175,7 +212,7 @@ class ProductCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  BidiSafeText(
                     product.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -223,29 +260,7 @@ class ProductCard extends StatelessWidget {
                       if (!product.outOfStock)
                         InkWell(
                           borderRadius: BorderRadius.circular(11),
-                          onTap: () {
-                            if (product.sizes.isNotEmpty) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      ProductDetailScreen(product: product),
-                                ),
-                              );
-                            } else {
-                              state.addToCart(product);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: LamasatColors.blue,
-                                  content: Text(
-                                    'تمت إضافة "${product.name}" إلى السلة',
-                                    style: const TextStyle(color: Colors.white),
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
+                          onTap: () => _handleQuickAdd(state),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
@@ -253,11 +268,20 @@ class ProductCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(11),
                               boxShadow: LamasatFX.orangeGlow(),
                             ),
-                            child: const Icon(
-                              Icons.add_shopping_cart_rounded,
-                              size: 17,
-                              color: Colors.white,
-                            ),
+                            child: _loadingQuickAdd
+                                ? const SizedBox(
+                                    width: 17,
+                                    height: 17,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.add_shopping_cart_rounded,
+                                    size: 17,
+                                    color: Colors.white,
+                                  ),
                           ),
                         ),
                     ],

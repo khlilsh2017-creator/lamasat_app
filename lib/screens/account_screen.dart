@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/bidi_safe_text.dart';
 import '../widgets/price_text.dart';
+import 'rewards_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -18,7 +19,6 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   bool _isRegisterMode = false;
   bool _loading = false;
-  bool _showMarketerGuide = false;
 
   final _phoneCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
@@ -143,135 +143,323 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  void _showWithdrawDialog(BuildContext context, Customer customer) {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    String? err;
+  /// واجهة منبثقة لعرض جميع الطلبات بدفعات من 10 طلبات مع زر عرض المزيد
+  void _showAllOrdersModal(BuildContext context, StoreState state) {
+    int visibleCount = 10;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'طلب استرداد رصيد النقاط',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('رصيدك الحالي: '),
-                  LtrNumberText(
-                    value: customer.points,
-                    suffix: 'ر.ي',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: LamasatColors.orange,
-                    ),
+        builder: (ctx, setModalState) {
+          final orders = state.customerOrders;
+          final displayed = orders.take(visibleCount).toList();
+          final remaining = orders.length - displayed.length;
+
+          return Container(
+            height: MediaQuery.of(ctx).size.height * 0.85,
+            decoration: BoxDecoration(
+              color: isDark ? LamasatColors.bgDark : LamasatColors.bgLight,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 44,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: LamasatColors.mutedLight.withOpacity(0.35),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: amountCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'المبلغ المطلوب سحبه (الحد الأدنى 2,000 ر.ي)',
-                  errorText: err,
                 ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [2000, 3000, 5000, 10000]
-                    .map((amt) => ActionChip(
-                          label: LtrNumberText(value: amt),
-                          onPressed: () {
-                            amountCtrl.text = '$amt';
-                            setModalState(() => err = null);
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.receipt_long_rounded,
+                          color: LamasatColors.blue),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'جميع طلباتي (${orders.length})',
+                          style: const TextStyle(
+                            fontSize: 17.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: orders.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'لا توجد طلبات مسجلة حتى الآن',
+                            style: TextStyle(color: LamasatColors.mutedLight),
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          itemCount: displayed.length + (remaining > 0 ? 1 : 0),
+                          itemBuilder: (_, idx) {
+                            if (idx == displayed.length) {
+                              final nextBatch =
+                                  remaining > 10 ? 10 : remaining;
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    side: const BorderSide(
+                                        color: LamasatColors.blue),
+                                  ),
+                                  onPressed: () => setModalState(
+                                      () => visibleCount += 10),
+                                  icon: const Icon(Icons.expand_more_rounded),
+                                  label: Text(
+                                      'عرض المزيد (+$nextBatch من أصل $remaining متبقية)'),
+                                ),
+                              );
+                            }
+                            return _buildOrderCard(displayed[idx], state);
                           },
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: noteCtrl,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'بيانات التحويل (رقم الكريمي / جوالي / الاسم)',
+                        ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: LamasatColors.success,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () async {
-                  final amt = int.tryParse(amountCtrl.text.trim()) ?? 0;
-                  if (amt < AppConfig.minWithdrawPointsYer) {
-                    setModalState(
-                        () => err = 'الحد الأدنى للسحب هو 2,000 ريال يمني');
-                    return;
-                  }
-                  if (amt > customer.points) {
-                    setModalState(() => err = 'المبلغ أكبر من رصيدك المتاح');
-                    return;
-                  }
-                  Navigator.pop(ctx);
-                  final msg = 'طلب استرداد رصيد نقاط من تطبيق ${AppConfig.storeName}\n'
-                      'الاسم: ${customer.name}\n'
-                      'الهاتف: ${customer.phone}\n'
-                      'المبلغ المطلوب: ${StoreCurrencyX.formatIntWithCommas(amt)} ر.ي\n'
-                      'ملاحظة التحويل: ${noteCtrl.text.trim()}';
-                  final uri = Uri.parse(
-                    'https://wa.me/${AppConfig.whatsappPhone}?text=${Uri.encodeComponent(msg)}',
-                  );
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                },
-                icon: const Icon(Icons.chat_rounded),
-                label: const Text('إرسال طلب السحب عبر واتساب'),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
-  Future<void> _shareReferralWhatsApp(Customer customer) async {
-    final link = '${AppConfig.storeWebUrl}/?ref=${customer.referralCode}';
-    final msg =
-        'أنصحك بالتسوق من متجر ${AppConfig.storeName} للأدوات المنزلية والأجهزة الكهربائية!\n'
-        'سجل عبر رابط الدعوة الخاص بي:\n$link\n'
-        'أو استخدم كود الدعوة: ${customer.referralCode}';
-    final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}');
+  Widget _buildOrderCard(StoreOrder order, StoreState state) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ExpansionTile(
+        leading: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: LamasatColors.blue.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Icon(Icons.receipt_long_rounded,
+              color: LamasatColors.blue),
+        ),
+        title: Text('طلب رقم #${order.id}',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text('${order.createdAt} • ${order.statusArabic}'),
+        trailing: PriceText(
+          baseYer: order.totalAmount,
+          currency: state.currency,
+          style: const TextStyle(
+            color: LamasatColors.orange,
+            fontWeight: FontWeight.w900,
+            fontSize: 14,
+          ),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        children: [
+          const Divider(),
+          ...order.items.map((it) {
+            final sizeStr = (it['sizeName'] ?? '').toString().trim();
+            final title = sizeStr.isNotEmpty
+                ? '${it['name'] ?? ''} ($sizeStr) × ${it['qty'] ?? 1}'
+                : '${it['name'] ?? ''} × ${it['qty'] ?? 1}';
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: BidiSafeText(title, style: const TextStyle(fontSize: 13)),
+                  ),
+                  PriceText(
+                    baseYer: ((it['price'] as num?) ?? 0).toDouble(),
+                    currency: state.currency,
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            );
+          }),
+          if (order.address.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'العنوان: ${order.address}',
+                style: const TextStyle(
+                    fontSize: 12, color: LamasatColors.mutedLight),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openWhatsAppSupport() async {
+    final uri = Uri.parse(
+      'https://wa.me/${AppConfig.whatsappPhone}?text=${Uri.encodeComponent('مرحباً فريق ${AppConfig.storeName}، أحتاج مساعدة عبر التطبيق')}',
+    );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildAppSettingsCard(BuildContext context, StoreState state) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.tune_rounded, color: LamasatColors.blue),
+                SizedBox(width: 8),
+                Text(
+                  'إعدادات التطبيق والأسعار والمنطقة',
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900),
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+
+            // عملة العرض
+            const Text(
+              'عملة عرض الأسعار',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: StoreCurrency.values.map((c) {
+                final selected = state.currency == c;
+                return ChoiceChip(
+                  label: Text('${c.shortLabel} • ${c.fullName}'),
+                  selected: selected,
+                  onSelected: (_) => state.setCurrency(c),
+                );
+              }).toList(),
+            ),
+            const Divider(height: 22),
+
+            // منطقة التوصيل الافتراضية
+            const Text(
+              'منطقة التوصيل الافتراضية',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    label: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('داخل صنعاء ('),
+                        PriceText(
+                          baseYer: AppConfig.shippingInsideSanaa,
+                          currency: state.currency,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: state.insideSanaa ? Colors.white : null,
+                          ),
+                        ),
+                        const Text(')'),
+                      ],
+                    ),
+                    selected: state.insideSanaa,
+                    onSelected: (_) => state.setShippingRegion(true),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    label: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('خارج صنعاء ('),
+                        PriceText(
+                          baseYer: AppConfig.shippingOutsideSanaa,
+                          currency: state.currency,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: !state.insideSanaa ? Colors.white : null,
+                          ),
+                        ),
+                        const Text(')'),
+                      ],
+                    ),
+                    selected: !state.insideSanaa,
+                    onSelected: (_) => state.setShippingRegion(false),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+
+            // الوضع الليلي
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(
+                isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                color: LamasatColors.orange,
+              ),
+              title: const Text('الوضع الليلي',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              subtitle: Text(
+                isDark ? 'مفعل حالياً' : 'الوضع النهاري مفعل',
+                style: const TextStyle(fontSize: 12),
+              ),
+              value: state.isDarkMode,
+              onChanged: (_) => state.toggleDarkMode(),
+            ),
+            const Divider(height: 8),
+
+            // خدمة العملاء
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.support_agent_rounded,
+                  color: LamasatColors.success),
+              title: const Text('تواصل مع خدمة العملاء (واتساب)',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              subtitle: const Text('رد سريع للاستفسارات والطلبات',
+                  style: TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: _openWhatsAppSupport,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<StoreState>();
     final customer = state.customer;
+    final latestThreeOrders = state.customerOrders.take(3).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('حسابي ومكافآتي'),
+        title: const Text('حسابي والإعدادات'),
         actions: [
           if (customer != null) ...[
             IconButton(
@@ -287,482 +475,279 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ],
       ),
-      body: customer == null
-          ? ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: LamasatFX.blueHeader,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: const Row(
+      body: RefreshIndicator(
+        color: LamasatColors.orange,
+        onRefresh: () => state.refreshCustomerAccount(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            if (customer == null) ...[
+              // بطاقة تسجيل الدخول / إنشاء الحساب
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(Icons.workspace_premium_rounded,
-                          color: LamasatColors.orangeLight, size: 40),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'برنامج مكافآت لمسات منزلية',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'تابع طلباتك، احصل على عمولة 10% على دعوات الأصدقاء، واسحب أرباحك بسهولة',
-                              style: TextStyle(
-                                  color: Colors.white70, fontSize: 12.5),
-                            ),
-                          ],
+                      Text(
+                        _isRegisterMode ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'سجل دخولك لمتابعة طلباتك والاستفادة من برنامج المكافآت',
+                        style: TextStyle(
+                            fontSize: 12.5, color: LamasatColors.mutedLight),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration:
+                            const InputDecoration(labelText: 'رقم الهاتف'),
+                      ),
+                      if (_isRegisterMode) ...[
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _nameCtrl,
+                          decoration:
+                              const InputDecoration(labelText: 'الاسم الكامل'),
                         ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _whatsappCtrl,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                              labelText: 'رقم الواتساب (اختياري)'),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _addressCtrl,
+                          decoration:
+                              const InputDecoration(labelText: 'العنوان'),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _refCodeCtrl,
+                          decoration: const InputDecoration(
+                              labelText: 'كود الدعوة (اختياري)'),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: LamasatColors.orange,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _loading ? null : () => _handleAuth(state),
+                        child: _loading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : Text(_isRegisterMode ? 'إنشاء الحساب' : 'دخول'),
+                      ),
+                      const SizedBox(height: 6),
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _isRegisterMode = !_isRegisterMode),
+                        child: Text(_isRegisterMode
+                            ? 'لديك حساب بالفعل؟ تسجيل الدخول'
+                            : 'عميل جديد؟ أنشئ حسابك الآن'),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _isRegisterMode ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: _phoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          decoration:
-                              const InputDecoration(labelText: 'رقم الهاتف'),
-                        ),
-                        if (_isRegisterMode) ...[
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _nameCtrl,
-                            decoration:
-                                const InputDecoration(labelText: 'الاسم الكامل'),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _whatsappCtrl,
-                            keyboardType: TextInputType.phone,
-                            decoration: const InputDecoration(
-                                labelText: 'رقم الواتساب (اختياري)'),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _addressCtrl,
-                            decoration:
-                                const InputDecoration(labelText: 'العنوان'),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _refCodeCtrl,
-                            decoration: const InputDecoration(
-                                labelText: 'كود الدعوة (اختياري)'),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: LamasatColors.orange,
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _loading ? null : () => _handleAuth(state),
-                          child: _loading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
-                                )
-                              : Text(_isRegisterMode ? 'إنشاء الحساب' : 'دخول'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: () => setState(
-                              () => _isRegisterMode = !_isRegisterMode),
-                          child: Text(_isRegisterMode
-                              ? 'لديك حساب بالفعل؟ تسجيل الدخول'
-                              : 'عميل جديد؟ أنشئ حسابك الآن'),
-                        ),
-                      ],
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 14),
+            ] else ...[
+              // بطاقة ملف العميل المختصرة
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: LamasatFX.blueHeader,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: LamasatFX.softShadow(false),
                 ),
-              ],
-            )
-          : RefreshIndicator(
-              color: LamasatColors.orange,
-              onRefresh: () => state.refreshCustomerAccount(),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-                children: [
-                  // بطاقة العضوية والنقاط
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LamasatFX.vipCard,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: LamasatFX.softShadow(false),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 25,
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.person_rounded,
+                          color: LamasatColors.blue, size: 28),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 22,
-                              backgroundColor: Colors.white,
-                              child: Icon(Icons.person,
-                                  color: LamasatColors.blue),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            customer.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    customer.name,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  Text(
-                                    customer.phone,
-                                    style: const TextStyle(
-                                        color: Colors.white70, fontSize: 12.5),
-                                  ),
-                                ],
-                              ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            customer.phone,
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 12.5),
+                          ),
+                          if (customer.address.isNotEmpty)
+                            Text(
+                              customer.address,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 11.5),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: LamasatColors.orange,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text(
-                                'عضو مكافآت',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ],
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _showEditProfileDialog(context, state),
+                      icon: const Icon(Icons.edit_rounded, color: Colors.white),
+                      tooltip: 'تعديل البيانات',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // زر الدخول إلى واجهة المكافآت المستقلة
+              InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RewardsScreen()),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LamasatFX.orangeAccent,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: LamasatFX.orangeGlow(),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.22),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        const Divider(color: Colors.white24, height: 26),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        child: const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            const Text(
+                              'المكافآت ونقاط الولاء',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
                               children: [
-                                const Text('الرصيد المتاح (نقطة = ريال)',
-                                    style: TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
+                                const Text(
+                                  'رصيدك المتاح: ',
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12.5),
+                                ),
                                 LtrNumberText(
                                   value: customer.points,
                                   suffix: 'ر.ي',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 24,
                                     fontWeight: FontWeight.w900,
+                                    fontSize: 13.5,
                                   ),
                                 ),
                               ],
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('نقاط قيد التأكيد',
-                                    style: TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
-                                LtrNumberText(
-                                  value: customer.pendingPoints,
-                                  suffix: 'نقطة',
-                                  style: const TextStyle(
-                                    color: LamasatColors.orangeLight,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: LamasatColors.orange,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: () =>
-                                _showWithdrawDialog(context, customer),
-                            icon: const Icon(Icons.account_balance_wallet),
-                            label: const Text(
-                                'طلب استرداد الرصيد (الحد الأدنى 2,000 ر.ي)'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // رابط الدعوة والتسويق بالعمولة
-                  if (customer.referralCode.isNotEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Row(
-                              children: [
-                                Icon(Icons.share_rounded,
-                                    color: LamasatColors.orange),
-                                SizedBox(width: 8),
-                                Text(
-                                  'رابط دعوة الأصدقاء (عمولة 10%)',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: LamasatColors.blue.withOpacity(0.06),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Text(
-                                  '${AppConfig.storeWebUrl}/?ref=${customer.referralCode}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: LamasatColors.blue,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () {
-                                      final link =
-                                          '${AppConfig.storeWebUrl}/?ref=${customer.referralCode}';
-                                      Clipboard.setData(ClipboardData(
-                                          text:
-                                              'تسوق من متجر ${AppConfig.storeName} عبر رابطي:\n$link\nكود الدعوة: ${customer.referralCode}'));
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                            content:
-                                                Text('تم نسخ الرابط والرسالة')),
-                                      );
-                                    },
-                                    icon: const Icon(Icons.copy, size: 17),
-                                    label: const Text('نسخ الرابط'),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: LamasatColors.success,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: () =>
-                                        _shareReferralWhatsApp(customer),
-                                    icon: const Icon(Icons.chat_rounded,
-                                        size: 17),
-                                    label: const Text('مشاركة واتساب'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton.icon(
-                              onPressed: () => setState(() =>
-                                  _showMarketerGuide = !_showMarketerGuide),
-                              icon: Icon(_showMarketerGuide
-                                  ? Icons.keyboard_arrow_up
-                                  : Icons.help_outline),
-                              label: const Text('دليل المسوقين وكيفية الربح'),
-                            ),
-                            if (_showMarketerGuide)
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: LamasatColors.orange.withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  '1. شارك رابط الدعوة أو الكود مع أصدقائك.\n'
-                                  '2. عند تسجيلهم وإتمام أي طلب، تحصل تلقائياً على 10% من قيمة الطلب كنقاط معلقة.\n'
-                                  '3. فور تسليم الطلب تتحول النقاط إلى رصيد متاح يمكنك سحبه نقداً (من 2,000 ر.ي) أو استخدامه في مشترياتك.',
-                                  style: TextStyle(fontSize: 12.5, height: 1.6),
-                                ),
-                              ),
                           ],
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 14),
+                      const Icon(Icons.arrow_forward_ios_rounded,
+                          color: Colors.white, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
-                  // سجل معاملات النقاط
-                  if (state.pointsTransactions.isNotEmpty) ...[
-                    const Text(
-                      'سجل حركات النقاط',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 8),
-                    ...state.pointsTransactions.take(10).map((tx) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: Icon(
-                              tx.points >= 0
-                                  ? Icons.add_circle_rounded
-                                  : Icons.remove_circle_rounded,
-                              color: tx.points >= 0
-                                  ? LamasatColors.success
-                                  : LamasatColors.danger,
-                            ),
-                            title: Text(tx.reason,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700, fontSize: 13.5)),
-                            subtitle: Text(tx.createdAt,
-                                style: const TextStyle(fontSize: 11.5)),
-                            trailing: LtrNumberText(
-                              value: tx.points,
-                              suffix: 'نقطة',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: tx.points >= 0
-                                    ? LamasatColors.success
-                                    : LamasatColors.danger,
-                              ),
-                            ),
-                          ),
-                        )),
-                    const SizedBox(height: 14),
-                  ],
+            // إعدادات التطبيق والأسعار والمنطقة (متاحة دائماً)
+            _buildAppSettingsCard(context, state),
 
-                  // طلباتي السابقة بتفاصيلها
+            // قسم آخر 3 طلبات + زر عرض طلباتي المنبثق (10 لكل دفعة)
+            if (customer != null) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
                   Text(
-                    'طلباتي السابقة (${state.customerOrders.length})',
+                    'آخر الطلبات (${state.customerOrders.length})',
                     style: const TextStyle(
-                        fontSize: 16.5, fontWeight: FontWeight.w900),
+                        fontSize: 16, fontWeight: FontWeight.w900),
                   ),
-                  const SizedBox(height: 8),
-                  if (state.customerOrders.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(22),
-                        child: Text('لا توجد طلبات مسجلة حتى الآن',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: LamasatColors.mutedLight)),
-                      ),
-                    )
-                  else
-                    ...state.customerOrders.map((order) => Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: ExpansionTile(
-                            leading: Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: LamasatColors.blue.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(Icons.receipt_long_rounded,
-                                  color: LamasatColors.blue),
-                            ),
-                            title: Text('طلب رقم #${order.id}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800)),
-                            subtitle: Text(
-                                '${order.createdAt} • ${order.statusArabic}'),
-                            trailing: PriceText(
-                              baseYer: order.totalAmount,
-                              currency: state.currency,
-                              style: const TextStyle(
-                                color: LamasatColors.orange,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14,
-                              ),
-                            ),
-                            childrenPadding:
-                                const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                            children: [
-                              const Divider(),
-                              ...order.items.map((it) => Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 3),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            '${it['name'] ?? ''} × ${it['qty'] ?? 1}',
-                                            style:
-                                                const TextStyle(fontSize: 13),
-                                          ),
-                                        ),
-                                        PriceText(
-                                          baseYer:
-                                              ((it['price'] as num?) ?? 0)
-                                                  .toDouble(),
-                                          currency: state.currency,
-                                          style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
-                                    ),
-                                  )),
-                              if (order.address.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    'العنوان: ${order.address}',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: LamasatColors.mutedLight),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        )),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _showAllOrdersModal(context, state),
+                    icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                    label: const Text('عرض طلباتي'),
+                  ),
                 ],
               ),
-            ),
+              const SizedBox(height: 6),
+              if (latestThreeOrders.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(22),
+                    child: Text(
+                      'لا توجد طلبات مسجلة حتى الآن',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: LamasatColors.mutedLight),
+                    ),
+                  ),
+                )
+              else ...[
+                ...latestThreeOrders.map((o) => _buildOrderCard(o, state)),
+                if (state.customerOrders.length > 3)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: LamasatColors.blue),
+                      ),
+                      onPressed: () => _showAllOrdersModal(context, state),
+                      icon: const Icon(Icons.list_alt_rounded),
+                      label: Text(
+                        'عرض المزيد من الطلبات (${state.customerOrders.length})',
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

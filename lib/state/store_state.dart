@@ -19,6 +19,7 @@ class StoreState extends ChangeNotifier {
   List<CategoryItem> categories = [];
   List<FeaturedSectionConfig> featuredSections = [];
   Map<String, List<Product>> featuredProducts = {};
+  final Map<int, Product> _fullProductCache = {};
 
   List<DiscountCode> discountCodes = [];
   List<GradualDiscount> gradualDiscounts = [];
@@ -82,6 +83,13 @@ class StoreState extends ChangeNotifier {
     return total > cartSubtotal ? cartSubtotal : total;
   }
 
+  /// التوفير الناتج من خصومات المنتجات نفسها (السعر الأصلي - السعر الحالي)
+  double get productDiscountsSavings =>
+      cart.fold(0.0, (sum, item) => sum + item.lineSavings);
+
+  /// إجمالي التوفير المتوقع في السلة (خصومات المنتجات + الخصم التلقائي التدريجي)
+  double get totalExpectedSavings => productDiscountsSavings + totalDiscount;
+
   double calculateGrandTotal({bool? insideSanaaOverride}) {
     final useInside = insideSanaaOverride ?? insideSanaa;
     final shipping = useInside
@@ -93,9 +101,11 @@ class StoreState extends ChangeNotifier {
 
   String formatPrice(double baseYer) => currency.format(baseYer);
 
-  void setShippingRegion(bool isInsideSanaa) {
+  Future<void> setShippingRegion(bool isInsideSanaa) async {
     insideSanaa = isInsideSanaa;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('insideSanaa', insideSanaa);
   }
 
   Future<void> toggleDarkMode() async {
@@ -103,6 +113,30 @@ class StoreState extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('darkMode', isDarkMode);
+  }
+
+  /// يضمن جلب كامل تفاصيل المنتج (المقاسات والألوان والصور) خصوصاً عند الفتح من البحث
+  Future<Product> ensureFullProduct(Product product) async {
+    if (product.sizes.isNotEmpty) {
+      _fullProductCache[product.id] = product;
+      return product;
+    }
+    final cached = _fullProductCache[product.id];
+    if (cached != null) return cached;
+
+    for (final p in products) {
+      if (p.id == product.id && p.sizes.isNotEmpty) {
+        _fullProductCache[product.id] = p;
+        return p;
+      }
+    }
+
+    final fetched = await api.fetchProductById(product.id);
+    if (fetched != null) {
+      _fullProductCache[product.id] = fetched;
+      return fetched;
+    }
+    return product;
   }
 
   Future<void> initialize() async {
@@ -147,6 +181,9 @@ class StoreState extends ChangeNotifier {
           );
           if (items.isNotEmpty) {
             featuredProducts[section.title] = items;
+            for (final p in items) {
+              if (p.sizes.isNotEmpty) _fullProductCache[p.id] = p;
+            }
           }
         }
       }
@@ -169,6 +206,9 @@ class StoreState extends ChangeNotifier {
         category: selectedCategory,
       );
       products = fetched;
+      for (final p in fetched) {
+        if (p.sizes.isNotEmpty) _fullProductCache[p.id] = p;
+      }
       hasMore = fetched.length >= 24;
     } catch (e) {
       errorMessage = e.toString().replaceFirst('Exception: ', '');
@@ -194,6 +234,9 @@ class StoreState extends ChangeNotifier {
         _page = nextPage;
         final existingIds = products.map((p) => p.id).toSet();
         products.addAll(fetched.where((p) => !existingIds.contains(p.id)));
+        for (final p in fetched) {
+          if (p.sizes.isNotEmpty) _fullProductCache[p.id] = p;
+        }
         hasMore = fetched.length >= 24;
       }
     } catch (_) {}
@@ -214,7 +257,15 @@ class StoreState extends ChangeNotifier {
     isSearching = true;
     notifyListeners();
     try {
-      searchResults = await api.searchProducts(searchQuery);
+      final raw = await api.searchProducts(searchQuery);
+      // دمج المقاسات المخزنة مؤقتاً إن وجدت، والباقي يُجلب تلقائياً عند الفتح أو الإضافة
+      searchResults = raw.map((p) {
+        if (p.sizes.isNotEmpty) {
+          _fullProductCache[p.id] = p;
+          return p;
+        }
+        return _fullProductCache[p.id] ?? p;
+      }).toList();
     } catch (_) {
       searchResults = [];
     }
@@ -238,21 +289,28 @@ class StoreState extends ChangeNotifier {
 
   void addToCart(Product product, {ProductSize? size, int qty = 1}) {
     final unitPrice = size != null && size.price > 0 ? size.price : product.price;
-    final sizeName = size?.name ?? '';
-    final key = '${product.id}_$sizeName';
+    final sizeName = size?.displayName ?? '';
+    final itemImage =
+        (size != null && size.image.isNotEmpty) ? size.image : product.image;
+    final double? unitOriginalPrice =
+        (product.originalPrice != null && product.originalPrice! > unitPrice)
+            ? product.originalPrice
+            : null;
+    final candidate = CartItem(
+      id: product.id,
+      name: product.name,
+      price: unitPrice,
+      originalPrice: unitOriginalPrice,
+      image: itemImage,
+      sizeName: sizeName,
+      qty: qty,
+    );
 
-    final idx = cart.indexWhere((item) => item.uniqueKey == key);
+    final idx = cart.indexWhere((item) => item.uniqueKey == candidate.uniqueKey);
     if (idx >= 0) {
       cart[idx].qty += qty;
     } else {
-      cart.add(CartItem(
-        id: product.id,
-        name: product.name,
-        price: unitPrice,
-        image: product.image,
-        sizeName: sizeName,
-        qty: qty,
-      ));
+      cart.add(candidate);
     }
     _saveCart();
     notifyListeners();
@@ -406,6 +464,7 @@ class StoreState extends ChangeNotifier {
   Future<void> _loadPersistedLocalState() async {
     final prefs = await SharedPreferences.getInstance();
     isDarkMode = prefs.getBool('darkMode') ?? false;
+    insideSanaa = prefs.getBool('insideSanaa') ?? true;
     currency = StoreCurrencyX.fromCode(prefs.getString('currentCurrency'));
 
     final rawCart = prefs.getString('cart');
@@ -420,7 +479,8 @@ class StoreState extends ChangeNotifier {
     }
 
     final rawWishlist = prefs.getStringList('wishlist') ?? [];
-    wishlistIds = rawWishlist.map((e) => int.tryParse(e)).whereType<int>().toSet();
+    wishlistIds =
+        rawWishlist.map((e) => int.tryParse(e)).whereType<int>().toSet();
 
     final rawCustomer = prefs.getString('customerData');
     if (rawCustomer != null && rawCustomer.isNotEmpty) {

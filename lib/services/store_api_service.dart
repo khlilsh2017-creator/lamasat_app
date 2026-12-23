@@ -53,6 +53,23 @@ class StoreApiService {
         .toList();
   }
 
+  /// جلب تفاصيل منتج كامل بالمعرّف (يشمل جميع المقاسات والألوان والصور حتى لنتائج البحث)
+  Future<Product?> fetchProductById(int productId) async {
+    try {
+      final res = await _client
+          .get(_uri('/products/$productId'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return null;
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) {
+        return Product.fromJson(decoded);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<CategoryItem>> fetchCategories() async {
     final res = await _client
         .get(_uri('/categories'), headers: _headers)
