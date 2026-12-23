@@ -31,18 +31,17 @@ class _MainShellState extends State<MainShell> {
   Future<void> _maybePromptNotifications() async {
     await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
-    final prefs = await SharedPreferences.getInstance();
-    final alreadySubscribed =
-        (prefs.getString('fcmSubscribedToken') ?? '').isNotEmpty;
-    if (alreadySubscribed) {
-      // المستخدم مشترك مسبقاً: نجدد التهيئة بصمت
+    final granted = await NotificationService.isPermissionGranted();
+    if (granted) {
+      // الإذن مفعل في النظام: نجدد تسجيل التوكن بصمت
       NotificationService.initialize();
       return;
     }
-    final prompted = prefs.getBool('notifPromptShown') ?? false;
+    final prefs = await SharedPreferences.getInstance();
+    final prompted = prefs.getBool('notifPromptShown_v12') ?? false;
     if (prompted || !mounted) return;
 
-    await prefs.setBool('notifPromptShown', true);
+    await prefs.setBool('notifPromptShown_v12', true);
     if (!mounted) return;
 
     await showModalBottomSheet<void>(
@@ -122,13 +121,24 @@ class _MainShellState extends State<MainShell> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
+                      duration: Duration(seconds: ok ? 3 : 6),
                       backgroundColor:
                           ok ? LamasatColors.success : LamasatColors.orange,
                       content: Text(
                         ok
                             ? 'تم تفعيل الإشعارات بنجاح! ستصلك أحدث عروضنا'
-                            : 'يمكنك تفعيل الإشعارات لاحقاً من إعدادات حسابي',
+                            : 'النظام أوقف نافذة السماح التلقائية، اضغط لفتح إعدادات الإشعارات مباشرة',
                       ),
+                      action: ok
+                          ? null
+                          : SnackBarAction(
+                              label: 'فتح الإعدادات',
+                              textColor: Colors.white,
+                              onPressed: () {
+                                NotificationService
+                                    .openAppNotificationSettings();
+                              },
+                            ),
                     ),
                   );
                 },

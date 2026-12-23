@@ -459,13 +459,23 @@ class _AccountScreenState extends State<AccountScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: ok ? 3 : 6),
                     backgroundColor:
                         ok ? LamasatColors.success : LamasatColors.orange,
                     content: Text(
                       ok
                           ? 'تم تفعيل الإشعارات بنجاح'
-                          : 'يرجى السماح بالإشعارات من إعدادات الجهاز',
+                          : 'النظام أوقف نافذة الإذن، اضغط لفتح إعدادات الإشعارات مباشرة',
                     ),
+                    action: ok
+                        ? null
+                        : SnackBarAction(
+                            label: 'فتح الإعدادات',
+                            textColor: Colors.white,
+                            onPressed: () {
+                              NotificationService.openAppNotificationSettings();
+                            },
+                          ),
                   ),
                 );
               },

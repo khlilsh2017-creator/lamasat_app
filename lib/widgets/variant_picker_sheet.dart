@@ -4,6 +4,7 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import 'bidi_safe_text.dart';
+import 'cached_product_image.dart';
 import 'price_text.dart';
 
 /// نافذة منبثقة احترافية لاختيار مقاس أو شكل واحد أو أكثر للمنتج دفعة واحدة
@@ -163,22 +164,19 @@ class _VariantPickerSheetState extends State<_VariantPickerSheet> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       child: _previewImage.isNotEmpty
-                          ? Image.network(
-                              _previewImage,
+                          ? CachedProductImage(
                               key: ValueKey(_previewImage),
+                              imageUrl: _previewImage,
                               width: 86,
                               height: 86,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.image_not_supported_outlined,
-                                size: 32,
-                                color: LamasatColors.mutedLight,
-                              ),
                             )
-                          : const Icon(
-                              Icons.shopping_bag_outlined,
-                              size: 32,
-                              color: LamasatColors.mutedLight,
+                          : const Center(
+                              child: LamasatLogoLoader(
+                                size: 42,
+                                animate: false,
+                                opacity: 0.28,
+                              ),
                             ),
                     ),
                   ),
@@ -310,13 +308,12 @@ class _VariantPickerSheetState extends State<_VariantPickerSheet> {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
                                   child: thumb.isNotEmpty
-                                      ? Image.network(
-                                          thumb,
+                                      ? CachedProductImage(
+                                          imageUrl: thumb,
                                           width: 56,
                                           height: 56,
                                           fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              Container(
+                                          errorWidget: Container(
                                             width: 56,
                                             height: 56,
                                             color: Colors.black12,

@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
@@ -21,8 +22,41 @@ class NotificationService {
   static final GlobalKey<ScaffoldMessengerState> messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  static const MethodChannel _nativeChannel =
+      MethodChannel('com.lamasat.store/notifications');
   static bool _initialized = false;
   static bool isSubscribed = false;
+
+  static Future<void> _ensureFirebase() async {
+    if (Firebase.apps.isEmpty) {
+      if (kIsWeb) {
+        await Firebase.initializeApp(options: _webOptions);
+      } else {
+        await Firebase.initializeApp();
+      }
+    }
+  }
+
+  /// التحقق الفعلي من حالة إذن الإشعارات في النظام
+  static Future<bool> isPermissionGranted() async {
+    try {
+      await _ensureFirebase();
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// فتح شاشة إعدادات إشعارات التطبيق مباشرة بضغطة واحدة في أندرويد
+  static Future<void> openAppNotificationSettings() async {
+    if (kIsWeb) return;
+    try {
+      await _nativeChannel.invokeMethod('openNotificationSettings');
+    } catch (_) {}
+  }
 
   // إعدادات Firebase Web الخاصة بمشروع my-khalil-929bf
   static const FirebaseOptions _webOptions = FirebaseOptions(
@@ -40,13 +74,7 @@ class NotificationService {
   /// تهيئة Firebase Messaging وطلب الإذن وتسجيل التوكن في سيرفر المتجر
   static Future<bool> initialize() async {
     try {
-      if (Firebase.apps.isEmpty) {
-        if (kIsWeb) {
-          await Firebase.initializeApp(options: _webOptions);
-        } else {
-          await Firebase.initializeApp();
-        }
-      }
+      await _ensureFirebase();
 
       final messaging = FirebaseMessaging.instance;
 

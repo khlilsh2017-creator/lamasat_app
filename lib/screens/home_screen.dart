@@ -6,6 +6,7 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bidi_safe_text.dart';
+import '../widgets/cached_product_image.dart';
 import '../widgets/product_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -152,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: RefreshIndicator(
         color: LamasatColors.orange,
-        onRefresh: () => state.refreshProducts(),
+        onRefresh: () => state.refreshProducts(forceRefresh: true),
         child: CustomScrollView(
           controller: _scrollController,
           slivers: [
@@ -617,7 +618,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: EdgeInsets.only(bottom: 90, top: 10),
                   child: Center(
-                    child: CircularProgressIndicator(color: LamasatColors.orange),
+                    child: LamasatLogoLoader(size: 38),
                   ),
                 ),
               ),

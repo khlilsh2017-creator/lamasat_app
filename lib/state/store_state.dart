@@ -21,6 +21,8 @@ class StoreState extends ChangeNotifier {
   Map<String, List<Product>> featuredProducts = {};
   Map<String, List<String>> categoryPreviewImages = {};
   final Map<String, List<Product>> _categoryCache = {};
+  final Map<String, DateTime> _categoryCacheTime = {};
+  static const Duration _categoryCacheTtl = Duration(minutes: 5);
   final Map<int, Product> _fullProductCache = {};
   bool _loadingCategoryPreviews = false;
 
@@ -251,19 +253,28 @@ class StoreState extends ChangeNotifier {
     _loadingCategoryPreviews = false;
   }
 
-  Future<void> refreshProducts({String? category}) async {
+  Future<void> refreshProducts({
+    String? category,
+    bool forceRefresh = false,
+  }) async {
     final nextCategory = category ?? selectedCategory;
     selectedCategory = nextCategory;
     _page = 1;
     hasMore = true;
     errorMessage = null;
 
-    // عرض فوري من الكاش دون أي تعليق عند التنقل بين الأقسام
+    // عرض فوري من الكاش، وتقليل استعلامات قاعدة البيانات لمدة 5 دقائق ما لم يطلب المستخدم التحديث اليدوي
     final cached = _categoryCache[nextCategory];
-    if (cached != null && cached.isNotEmpty) {
+    final cachedAt = _categoryCacheTime[nextCategory];
+    final isFresh = cachedAt != null &&
+        DateTime.now().difference(cachedAt) < _categoryCacheTtl;
+
+    if (!forceRefresh && cached != null && cached.isNotEmpty) {
       products = List<Product>.from(cached);
       isLoadingCategory = false;
+      hasMore = cached.length >= 24;
       notifyListeners();
+      if (isFresh) return;
     } else {
       isLoadingCategory = true;
       notifyListeners();
@@ -278,6 +289,7 @@ class StoreState extends ChangeNotifier {
       if (selectedCategory != nextCategory) return;
       products = fetched;
       _categoryCache[nextCategory] = List<Product>.from(fetched);
+      _categoryCacheTime[nextCategory] = DateTime.now();
       for (final p in fetched) {
         if (p.sizes.isNotEmpty) _fullProductCache[p.id] = p;
         if (p.category.isNotEmpty && p.image.isNotEmpty) {

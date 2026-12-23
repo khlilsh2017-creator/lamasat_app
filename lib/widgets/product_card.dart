@@ -5,6 +5,7 @@ import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../screens/product_detail_screen.dart';
 import 'bidi_safe_text.dart';
+import 'cached_product_image.dart';
 import 'price_text.dart';
 import 'variant_picker_sheet.dart';
 
@@ -66,9 +67,13 @@ class _ProductCardState extends State<ProductCard> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
+          final heroTag = 'product_${product.id}_${identityHashCode(this)}';
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => ProductDetailScreen(product: product),
+              builder: (_) => ProductDetailScreen(
+                product: product,
+                heroTag: heroTag,
+              ),
             ),
           );
         },
@@ -79,35 +84,25 @@ class _ProductCardState extends State<ProductCard> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Container(
-                    color: isDark
-                        ? const Color(0xFF0E1A30)
-                        : const Color(0xFFF8FAFC),
-                    child: product.image.isNotEmpty
-                        ? Image.network(
-                            product.image,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (_, child, progress) {
-                              if (progress == null) return child;
-                              return Center(
-                                child: Icon(
-                                  Icons.image_outlined,
-                                  size: 30,
-                                  color: LamasatColors.blue.withOpacity(0.25),
-                                ),
-                              );
-                            },
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 34,
-                              color: LamasatColors.mutedLight,
+                  Hero(
+                    tag: 'product_${product.id}_${identityHashCode(this)}',
+                    child: Container(
+                      color: isDark
+                          ? const Color(0xFF0E1A30)
+                          : const Color(0xFFF8FAFC),
+                      child: product.image.isNotEmpty
+                          ? CachedProductImage(
+                              imageUrl: product.image,
+                              fit: BoxFit.cover,
+                            )
+                          : const Center(
+                              child: LamasatLogoLoader(
+                                size: 46,
+                                animate: false,
+                                opacity: 0.28,
+                              ),
                             ),
-                          )
-                        : const Icon(
-                            Icons.shopping_bag_outlined,
-                            size: 34,
-                            color: LamasatColors.mutedLight,
-                          ),
+                    ),
                   ),
                   if (product.hasDiscount)
                     Positioned(
@@ -245,10 +240,17 @@ class _ProductCardState extends State<ProductCard> {
                               PriceText(
                                 baseYer: product.originalPrice!,
                                 currency: state.currency,
-                                style: const TextStyle(
-                                  fontSize: 10.8,
-                                  color: LamasatColors.mutedLight,
+                                style: TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark
+                                      ? const Color(0xFFF87171)
+                                      : LamasatColors.danger,
                                   decoration: TextDecoration.lineThrough,
+                                  decorationColor: isDark
+                                      ? const Color(0xFFF87171)
+                                      : LamasatColors.danger,
+                                  decorationThickness: 2.0,
                                 ),
                               ),
                           ],
@@ -310,7 +312,12 @@ class SkeletonProductCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Container(color: base)),
+          Expanded(
+            child: Container(
+              color: base,
+              child: const Center(child: LamasatLogoLoader(size: 46)),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(10),
             child: Column(

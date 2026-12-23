@@ -92,11 +92,11 @@ class AppTheme {
       fontFamily: 'Tajawal',
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: LamasatPageTransitionsBuilder(),
+          TargetPlatform.iOS: LamasatPageTransitionsBuilder(),
+          TargetPlatform.linux: LamasatPageTransitionsBuilder(),
+          TargetPlatform.macOS: LamasatPageTransitionsBuilder(),
+          TargetPlatform.windows: LamasatPageTransitionsBuilder(),
         },
       ),
       appBarTheme: const AppBarTheme(
@@ -171,6 +171,42 @@ class AppTheme {
           borderSide: const BorderSide(color: LamasatColors.orange, width: 1.8),
         ),
       ),
+    );
+  }
+}
+
+/// دخول ناعم بطريقة Material الأصلية، ورجوع سلس بالانزلاق بدون تشوه أو تكبير مزعج
+class LamasatPageTransitionsBuilder extends PageTransitionsBuilder {
+  const LamasatPageTransitionsBuilder();
+
+  static const ZoomPageTransitionsBuilder _forwardBuilder =
+      ZoomPageTransitionsBuilder();
+  static const CupertinoPageTransitionsBuilder _reverseBuilder =
+      CupertinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (animation.status == AnimationStatus.reverse) {
+      return _reverseBuilder.buildTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    return _forwardBuilder.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
     );
   }
 }

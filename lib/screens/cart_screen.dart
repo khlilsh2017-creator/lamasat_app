@@ -4,6 +4,7 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bidi_safe_text.dart';
+import '../widgets/cached_product_image.dart';
 import '../widgets/price_text.dart';
 import 'checkout_screen.dart';
 
@@ -196,24 +197,22 @@ class CartScreen extends StatelessWidget {
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(12),
                                       child: item.image.isNotEmpty
-                                          ? Image.network(
-                                              item.image,
+                                          ? CachedProductImage(
+                                              imageUrl: item.image,
                                               width: 68,
                                               height: 68,
                                               fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  const SizedBox(
-                                                width: 68,
-                                                height: 68,
-                                                child: Icon(Icons
-                                                    .image_not_supported_outlined),
-                                              ),
                                             )
                                           : const SizedBox(
                                               width: 68,
                                               height: 68,
-                                              child: Icon(
-                                                  Icons.shopping_bag_outlined),
+                                              child: Center(
+                                                child: LamasatLogoLoader(
+                                                  size: 36,
+                                                  animate: false,
+                                                  opacity: 0.28,
+                                                ),
+                                              ),
                                             ),
                                     ),
                                     const SizedBox(width: 12),
@@ -279,12 +278,18 @@ class CartScreen extends StatelessWidget {
                                                   baseYer: item.originalPrice! *
                                                       item.qty,
                                                   currency: state.currency,
-                                                  style: const TextStyle(
-                                                    fontSize: 11.5,
-                                                    color: LamasatColors
-                                                        .mutedLight,
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: isDark
+                                                        ? const Color(0xFFF87171)
+                                                        : LamasatColors.danger,
                                                     decoration: TextDecoration
                                                         .lineThrough,
+                                                    decorationColor: isDark
+                                                        ? const Color(0xFFF87171)
+                                                        : LamasatColors.danger,
+                                                    decorationThickness: 2.0,
                                                   ),
                                                 ),
                                             ],

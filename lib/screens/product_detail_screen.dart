@@ -7,14 +7,20 @@ import '../models/store_models.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bidi_safe_text.dart';
+import '../widgets/cached_product_image.dart';
 import '../widgets/price_text.dart';
 import '../widgets/product_card.dart';
 import '../widgets/variant_picker_sheet.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
+  final String? heroTag;
 
-  const ProductDetailScreen({super.key, required this.product});
+  const ProductDetailScreen({
+    super.key,
+    required this.product,
+    this.heroTag,
+  });
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
@@ -25,6 +31,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   ProductSize? _selectedSize;
   int _qty = 1;
   int _currentImage = 0;
+  bool _heroEnabled = true;
   bool _loadingDetails = false;
   List<Product> _similar = [];
   final PageController _pageCtrl = PageController();
@@ -39,13 +46,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
     _hydrateProduct();
     _loadSimilar();
+    // تفعيل حركة Hero عند الدخول فقط وإيقافها بعد الاستقرار حتى يكون الرجوع سلساً بدون قفز
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted && _heroEnabled) {
+        setState(() => _heroEnabled = false);
+      }
+    });
     _resolveGalleryAspectRatios(_product.galleryImages);
   }
 
   void _resolveGalleryAspectRatios(List<String> urls) {
     for (final url in urls) {
       if (url.isEmpty || _imageAspectRatios.containsKey(url)) continue;
-      final provider = NetworkImage(url);
+      final provider = LamasatImageCache.providerFor(url);
       final stream = provider.resolve(ImageConfiguration.empty);
       late ImageStreamListener listener;
       listener = ImageStreamListener(
@@ -292,7 +305,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Container(
                     color: isDark ? const Color(0xFF0E1A30) : Colors.white,
                     child: imgs.isEmpty
-                        ? const Icon(Icons.shopping_bag_outlined, size: 64)
+                        ? const Center(child: LamasatLogoLoader(size: 80, animate: false, opacity: 0.28))
                         : PageView.builder(
                             controller: _pageCtrl,
                             itemCount: imgs.length,
@@ -301,15 +314,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             itemBuilder: (_, idx) {
                               final viewer = InteractiveViewer(
                                 maxScale: 3.0,
-                                child: Image.network(
-                                  imgs[idx],
+                                child: CachedProductImage(
+                                  imageUrl: imgs[idx],
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.image_not_supported_outlined,
-                                    size: 64,
+                                  placeholder: const Center(
+                                    child: LamasatLogoLoader(size: 72),
+                                  ),
+                                  errorWidget: const Center(
+                                    child: LamasatLogoLoader(
+                                      size: 72,
+                                      animate: false,
+                                      opacity: 0.28,
+                                    ),
                                   ),
                                 ),
                               );
+                              if (idx == 0 && widget.heroTag != null) {
+                                return HeroMode(
+                                  enabled: _heroEnabled,
+                                  child: Hero(
+                                    tag: widget.heroTag!,
+                                    child: viewer,
+                                  ),
+                                );
+                              }
                               return viewer;
                             },
                           ),
@@ -424,14 +452,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ],
                         ),
                         if (_product.hasDiscount) ...[
-                          const SizedBox(width: 14),
-                          PriceText(
-                            baseYer: _product.originalPrice!,
-                            currency: state.currency,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.white60,
-                              decoration: TextDecoration.lineThrough,
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFE4E6),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: PriceText(
+                              baseYer: _product.originalPrice!,
+                              currency: state.currency,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w900,
+                                color: LamasatColors.danger,
+                                decoration: TextDecoration.lineThrough,
+                                decorationColor: LamasatColors.danger,
+                                decorationThickness: 2.2,
+                              ),
                             ),
                           ),
                         ],
@@ -536,13 +577,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           child: thumb.isNotEmpty
-                                              ? Image.network(
-                                                  thumb,
+                                              ? CachedProductImage(
+                                                  imageUrl: thumb,
                                                   width: double.infinity,
                                                   fit: BoxFit.cover,
-                                                  errorBuilder: (_, __, ___) =>
-                                                      const Icon(
-                                                          Icons.image_outlined),
+                                                  errorWidget: const Icon(
+                                                      Icons.image_outlined),
                                                 )
                                               : const Icon(
                                                   Icons.image_outlined),

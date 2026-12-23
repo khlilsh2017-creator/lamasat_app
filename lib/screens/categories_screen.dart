@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/store_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/cached_product_image.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback onCategorySelected;
@@ -55,7 +56,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       appBar: AppBar(title: const Text('أقسام لمسات منزلية')),
       body: state.categories.isEmpty
           ? const Center(
-              child: CircularProgressIndicator(color: LamasatColors.orange),
+              child: LamasatLogoLoader(size: 64),
             )
           : GridView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -202,12 +203,13 @@ class _AnimatedCategoryCardState extends State<_AnimatedCategoryCard> {
                     ? ClipRRect(
                         key: ValueKey('img_$photoUrl'),
                         borderRadius: BorderRadius.circular(18),
-                        child: Image.network(
-                          photoUrl,
+                        child: CachedProductImage(
+                          imageUrl: photoUrl,
                           width: 76,
                           height: 76,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _buildIconBadge(),
+                          placeholder: _buildIconBadge(),
+                          errorWidget: _buildIconBadge(),
                         ),
                       )
                     : _buildIconBadge(),
